@@ -1,15 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   Dimensions,
-  FlatList,
   ImageBackground,
-  KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   StatusBar,
   StyleSheet,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -18,13 +14,11 @@ import LinearGradient from "react-native-linear-gradient";
 import Svg, {
   Defs,
   Image as SvgImage,
-  LinearGradient as SvgGradient,
   Mask,
   Path,
   RadialGradient,
   Rect,
   Stop,
-  Text as SvgText,
 } from "react-native-svg";
 import Animated, {
   Easing,
@@ -41,14 +35,12 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SystemBars } from "react-native-edge-to-edge";
 import { AppText as BaseAppText, BOLD, MEDIUM, SEMI_BOLD } from "../../shared";
-import CoinIcon from "../../common/CoinIcon";
 import NavigationService from "../../navigation/NavigationService";
 import { OTC_TRADE_SCREEN } from "../../navigation/routes";
 import { useTheme } from "../../hooks/useTheme";
 import { fontFamilyBold, fontFamilyMedium, fontFamilySemiBold } from "../../theme/typography";
 import {
   back_ic,
-  tetherIcon,
   otcHeroVector,
   otcHeroVectorLight,
   otcHeroVector2,
@@ -61,6 +53,8 @@ import {
   otcHeroBgLight,
   otcDeskBg,
   otcDeskBgLight,
+  otcBuiltTradesBg,
+  otcBuiltTradesBgLight,
   otcInfoIcon,
   otcInfoIcon2,
   otcInfoIcon3,
@@ -73,11 +67,6 @@ import OtcListIcon4 from "../../../assets/images/otc_desk_list_icon4.svg";
 import OtcListIcon5 from "../../../assets/images/otc_desk_list_icon5.svg";
 import OtcListIcon6 from "../../../assets/images/otc_desk_list_icon6.svg";
 import useOtcDesk from "./useOtcDesk";
-import {
-  completedTrades,
-  formatAvail,
-  sanitizeAmount,
-} from "./otcDeskLogic";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -109,7 +98,6 @@ const WEIGHT_FONTS =
     ? { [BOLD]: "Inter18pt-Bold", [SEMI_BOLD]: "Inter18pt-SemiBold", [MEDIUM]: "Inter18pt-Medium" }
     : { [BOLD]: fontFamilyBold, [SEMI_BOLD]: fontFamilySemiBold, [MEDIUM]: fontFamilyMedium };
 const HERO_TITLE_FONT = WEIGHT_FONTS[BOLD];
-const SUITE_TITLE_FONT = WEIGHT_FONTS[SEMI_BOLD];
 
 const AppText = ({ weight, style, ...props }) => (
   <BaseAppText
@@ -118,8 +106,6 @@ const AppText = ({ weight, style, ...props }) => (
     {...props}
   />
 );
-const SUITE_TITLE_SIZE = 26;
-const SUITE_TITLE_HEIGHT = 34;
 const ORBIT_SPIN_MS = 25000;
 const BADGE_SPIN_MS = 40000;
 const BADGE_FADE_RANGE = [0.15, 0.5];
@@ -129,9 +115,7 @@ const BUILT_GRID_GAP = 12;
 const WHY_GRID_GAP = 10;
 const WHY_CARD_WIDTH = (SCREEN_WIDTH - 32 - WHY_GRID_GAP) / 2;
 const BUILT_CARD_WIDTH = (SCREEN_WIDTH - 32 - BUILT_GRID_GAP) / 2;
-
 const TAB_HEIGHT = 46;
-const TAB_SLANT = 14;
 
 const BADGE_IMAGES = [
   { dark: otcHeroVector, light: otcHeroVectorLight },
@@ -145,12 +129,6 @@ const HERO_BADGES = [-150, -90, -30, 30, 90, 150].map((angle, index) => ({
   ...BADGE_IMAGES[index % BADGE_IMAGES.length],
 }));
 
-const HOW_IT_WORKS = [
-  { title: "Submit Quote", desc: "Enter the amount you want to trade and submit your quote request." },
-  { title: "Confirm Quote", desc: "Our expert brokers confirm your quote at the best market rate." },
-  { title: "Transfer Funds", desc: "Send your funds to our secure escrow wallet." },
-  { title: "Confirm Order", desc: "Receive your assets directly once funds are verified." },
-];
 
 const WHY_TRADE_LIST = [
   {
@@ -346,28 +324,6 @@ const OrbitBadge = ({ badge, isDark, orbitRotation, counterRotation, onPressIn, 
   );
 };
 
-const GradientTitle = ({ text, endColor, style }) => (
-  <Svg width="100%" height={SUITE_TITLE_HEIGHT} style={style} accessibilityLabel={text}>
-    <Defs>
-      <SvgGradient id="suiteTitleFill" x1="0" y1="0" x2="1" y2="0">
-        <Stop offset="0" stopColor={GOLD_TEXT} />
-        <Stop offset="0.55" stopColor="#E9DCC4" />
-        <Stop offset="1" stopColor={endColor} />
-      </SvgGradient>
-    </Defs>
-    <SvgText
-      x="50%"
-      y={SUITE_TITLE_SIZE}
-      textAnchor="middle"
-      fontFamily={SUITE_TITLE_FONT}
-      fontSize={SUITE_TITLE_SIZE}
-      fill="url(#suiteTitleFill)"
-    >
-      {text}
-    </SvgText>
-  </Svg>
-);
-
 const HeroBanner = React.memo(({ top }) => {
   const cx = HERO_BANNER_WIDTH / 2;
   const cy = HERO_BANNER_WIDTH * DOME_OUTER_RING_CENTER_Y;
@@ -448,334 +404,11 @@ const HeroOrbit = ({ isDark, top }) => {
   );
 };
 
-const QuoteTabs = ({ isBuy, onChange, palette }) => {
-  const [width, setWidth] = useState(0);
-  const activeW = width * 0.53;
-  const r = TAB_HEIGHT / 2;
-  const buyW = isBuy ? activeW : width - activeW;
-
-  const path = isBuy
-    ? `M ${r} 0 L ${activeW - TAB_SLANT} 0 L ${activeW} ${TAB_HEIGHT} L ${r} ${TAB_HEIGHT} A ${r} ${r} 0 0 1 ${r} 0 Z`
-    : `M ${buyW + TAB_SLANT} 0 L ${width - r} 0 A ${r} ${r} 0 0 1 ${width - r} ${TAB_HEIGHT} L ${buyW} ${TAB_HEIGHT} Z`;
-
-  return (
-    <View
-      style={[styles.tabs, { backgroundColor: palette.tabBg }]}
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-    >
-      {width > 0 && (
-        <Svg width={width} height={TAB_HEIGHT} style={StyleSheet.absoluteFill}>
-          <Defs>
-            <SvgGradient id="tabFill" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={isBuy ? "#3EE49A" : "#FF6666"} />
-              <Stop offset="1" stopColor={isBuy ? "#20BF7A" : "#EE3F3F"} />
-            </SvgGradient>
-            <SvgGradient id="tabShine" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#FFFFFF" stopOpacity={isBuy ? 0.3 : 0.2} />
-              <Stop offset="0.25" stopColor="#FFFFFF" stopOpacity={0} />
-            </SvgGradient>
-          </Defs>
-          <Path d={path} fill="url(#tabFill)" />
-          <Path d={path} fill="url(#tabShine)" />
-        </Svg>
-      )}
-      <Pressable style={[styles.tabLabel, { width: buyW }]} onPress={() => onChange("buy")}>
-        <AppText
-          weight={isBuy ? BOLD : MEDIUM}
-          style={[styles.tabText, { color: isBuy ? "#FFFFFF" : palette.tabInactive }]}
-        >
-          Buy
-        </AppText>
-      </Pressable>
-      <Pressable style={[styles.tabLabel, { width: width - buyW }]} onPress={() => onChange("sell")}>
-        <AppText
-          weight={BOLD}
-          style={[styles.tabText, { color: !isBuy ? "#FFFFFF" : palette.tabInactive }]}
-        >
-          Sell
-        </AppText>
-      </Pressable>
-    </View>
-  );
-};
-
-const OptionSheet = ({ visible, title, placeholder, options, selectedKey, onSelect, onClose, palette, themed }) => {
-  const [search, setSearch] = useState("");
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toUpperCase();
-    if (!q) return options;
-    return options.filter((item) => String(item.key || "").toUpperCase().includes(q) || String(item.label || "").toUpperCase().includes(q));
-  }, [options, search]);
-
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.sheetOverlay} onPress={onClose} />
-      <View style={[styles.sheet, { backgroundColor: palette.sheetBg, borderColor: palette.sheetBorder }]}>
-        <View style={styles.sheetHeader}>
-          <AppText weight={SEMI_BOLD} style={{ color: palette.text, fontSize: 18 }}>
-            {title}
-          </AppText>
-          <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Icon name="close" size={22} color={palette.text} />
-          </TouchableOpacity>
-        </View>
-        <View style={themed.searchBox}>
-          <Icon name="magnify" size={18} color={palette.muted} />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder={placeholder}
-            placeholderTextColor={palette.muted}
-            autoCapitalize="characters"
-            style={themed.searchInput}
-          />
-        </View>
-        <FlatList
-          data={filtered}
-          keyExtractor={(item) => item.key}
-          keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={
-            <AppText style={[styles.sheetEmpty, { color: palette.muted }]}>No pairs found.</AppText>
-          }
-          renderItem={({ item }) => {
-            const selected = item.key === selectedKey;
-            return (
-              <TouchableOpacity
-                style={[styles.sheetItem, selected && styles.sheetItemSelected]}
-                onPress={() => {
-                  onSelect(item.key);
-                  onClose();
-                }}
-              >
-                <View style={styles.row}>
-                  <CoinIcon coin={item.coin} style={styles.coinIcon} fallback={item.key === "USDT" ? tetherIcon : undefined} />
-                  <View>
-                    <AppText weight={BOLD} style={{ color: palette.text, fontSize: 13.5 }}>{item.label}</AppText>
-                    {item.name ? (
-                      <AppText style={{ color: palette.muted, fontSize: 11.5 }}>{item.name}</AppText>
-                    ) : null}
-                  </View>
-                </View>
-                {selected && <Icon name="check" size={18} color={GOLD_TEXT} />}
-              </TouchableOpacity>
-            );
-          }}
-        />
-      </View>
-    </Modal>
-  );
-};
-
-const RequestQuoteCard = ({ desk, palette, themed, onContinue }) => {
-  const [pairOpen, setPairOpen] = useState(false);
-  const [coinOpen, setCoinOpen] = useState(false);
-  const [balanceTip, setBalanceTip] = useState(false);
-  const [pairBase = "BTC", pairQuote = "USDT"] = String(desk.pairKey || "BTC/USDT").split("/");
-  const isBuy = desk.quoteType === "buy";
-  const amountValue = sanitizeAmount(desk.amount, 8);
-  const coin = desk.amountAsset || pairBase;
-  const lastPrice = Number(String(desk.ticker?.last || "").replace(/,/g, ""));
-  const formattedRate = lastPrice > 0
-    ? lastPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-    : "";
-  const priceFontSize = formattedRate.length > 12 ? 13 : formattedRate.length > 9 ? 15 : 18;
-  const changeN = Number(String(desk.ticker?.change_percent ?? "").replace(/,/g, ""));
-  const changeText = Number.isFinite(changeN) && formattedRate
-    ? `${changeN > 0 ? "+" : ""}${changeN.toFixed(2)}%`
-    : "";
-  const amountCoin = desk.baseOptions.find((item) => item.symbol === coin);
-  const pairItems = desk.pairOptions.map((item) => ({
-    key: item.symbol,
-    label: item.symbol,
-    name: item.name,
-    coin: { icon_path: item.iconPath, base_currency: item.symbol.split("/")[0] },
-  }));
-  const coinItems = (desk.baseOptions.length ? desk.baseOptions : [
-    { symbol: pairBase, name: pairBase, iconPath: "" },
-    { symbol: pairQuote, name: pairQuote, iconPath: "" },
-  ]).map((item) => ({
-    key: item.symbol,
-    label: item.symbol,
-    name: item.name && item.name !== item.symbol ? item.name : "",
-    coin: { icon_path: item.iconPath, base_currency: item.symbol, short_name: item.symbol },
-  }));
-  const loggedInContinue = desk.isLoggedIn;
-  const buttonLabel = loggedInContinue ? "Continue" : "Request Quote";
-  const amountReady = /^\d+(\.\d+)?$/.test(amountValue) && Number(amountValue) > 0 && !desk.amountError;
-  const disabled = loggedInContinue && (desk.assetsLoading || !amountReady);
-
-  return (
-    <View style={themed.card}>
-      <AppText weight={SEMI_BOLD} style={themed.cardTitle}>Request Quote</AppText>
-
-      <QuoteTabs isBuy={isBuy} onChange={desk.setQuoteType} palette={palette} />
-
-      <View style={[themed.inputCard, styles.pairRow]}>
-        <TouchableOpacity
-          activeOpacity={0.8}
-          style={styles.pairPicker}
-          disabled={desk.assetsLoading || !desk.pairOptions.length}
-          onPress={() => setPairOpen(true)}
-        >
-          <AppText
-            weight={SEMI_BOLD}
-            numberOfLines={1}
-            style={[styles.pairSymbol, { color: palette.text }]}
-          >
-            {desk.pairKey || "BTC/USDT"}
-          </AppText>
-          <Icon name="chevron-down" size={12} color="#c1c1c1" />
-        </TouchableOpacity>
-        {formattedRate ? (
-          <View style={styles.livePrice}>
-            <AppText
-              weight={SEMI_BOLD}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.6}
-              style={[styles.liveLast, { color: palette.text, fontSize: priceFontSize }]}
-            >
-              {formattedRate}
-            </AppText>
-            {changeText ? (
-              <AppText
-                weight={SEMI_BOLD}
-                numberOfLines={1}
-                style={[styles.liveChange, { color: changeN >= 0 ? "#3ee49a" : "#ff5d5d" }]}
-              >
-                {changeText}
-              </AppText>
-            ) : null}
-          </View>
-        ) : null}
-      </View>
-
-      <View style={styles.fieldGroup}>
-        <View style={styles.amountHead}>
-          <AppText weight={MEDIUM} style={[themed.fieldLabel, styles.amountLabel]}>Amount</AppText>
-          {desk.isLoggedIn && desk.available !== "" ? (
-            <View style={styles.availWrap}>
-              <AppText style={styles.availText}>
-                Available: {formatAvail(desk.available)} {desk.availableAsset || (isBuy ? pairQuote : pairBase)}
-                {Number(desk.lockedBalance) > 0 ? ` · Locked: ${formatAvail(desk.lockedBalance)}` : ""}
-              </AppText>
-              <TouchableOpacity onPress={() => setBalanceTip((open) => !open)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <AppText weight={SEMI_BOLD} style={styles.infoMark}>i</AppText>
-              </TouchableOpacity>
-              {balanceTip ? (
-                <View style={styles.balanceTip}>
-                  <AppText weight={SEMI_BOLD} style={styles.balanceTipText}>
-                    This is the available balance in your Spot wallet. OTC uses the same balance.
-                  </AppText>
-                </View>
-              ) : null}
-            </View>
-          ) : null}
-        </View>
-        <View style={[themed.inputCard, styles.spaceBetween]}>
-          <TextInput
-            value={amountValue}
-            onChangeText={(text) => desk.setAmount(sanitizeAmount(text, 8))}
-            placeholder={desk.minBase || "0"}
-            placeholderTextColor={palette.placeholder === "#FFFFFF" ? "rgba(255,255,255,0.38)" : palette.placeholder}
-            keyboardType="decimal-pad"
-            style={[themed.amountInput, styles.amountInputLeft]}
-          />
-          <View style={styles.amountSide}>
-            <TouchableOpacity style={styles.coinPick} onPress={() => setCoinOpen(true)}>
-              <CoinIcon
-                coin={amountCoin ? { icon_path: amountCoin.iconPath, short_name: coin, base_currency: coin } : { short_name: coin }}
-                style={styles.coinIconLg}
-                fallback={coin === "USDT" ? tetherIcon : undefined}
-              />
-              <AppText weight={SEMI_BOLD} style={[styles.pairSymbol, { color: palette.text }]}>{coin}</AppText>
-              <Icon name="chevron-down" size={12} color="#c1c1c1" />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={desk.onMax} hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}>
-              <AppText weight={BOLD} style={styles.maxText}>Max</AppText>
-            </TouchableOpacity>
-          </View>
-        </View>
-        {desk.amountApprox ? (
-          <AppText weight={MEDIUM} style={[styles.approxText, { color: palette.rateVal }]}>{desk.amountApprox}</AppText>
-        ) : desk.minQuoteLabel ? (
-          <AppText weight={MEDIUM} style={[styles.approxText, { color: palette.rateVal }]}>{desk.minQuoteLabel}</AppText>
-        ) : null}
-        {desk.amountError ? <AppText style={styles.fieldError}>{desk.amountError}</AppText> : null}
-        {!desk.amountError && desk.amountWarning ? (
-          <AppText style={styles.fieldWarning}>{desk.amountWarning}</AppText>
-        ) : null}
-      </View>
-
-      {desk.isLoggedIn && !desk.deskOpen ? (
-        <AppText style={styles.deskClosed}>The OTC desk is closed. New requests open again during desk hours.</AppText>
-      ) : null}
-
-      <TouchableOpacity
-        activeOpacity={0.85}
-        style={[styles.requestBtn, disabled && styles.btnDisabled]}
-        disabled={disabled}
-        onPress={desk.isLoggedIn ? onContinue : desk.goToLogin}
-      >
-        <AppText weight={SEMI_BOLD} style={styles.requestBtnText}>{buttonLabel}</AppText>
-      </TouchableOpacity>
-
-      <OptionSheet
-        visible={pairOpen}
-        title="Select Pair"
-        placeholder="Search pair"
-        options={pairItems}
-        selectedKey={desk.pairKey}
-        onSelect={desk.onPairChange}
-        onClose={() => setPairOpen(false)}
-        palette={palette}
-        themed={themed}
-      />
-      <OptionSheet
-        visible={coinOpen}
-        title="Amount coin"
-        placeholder="Search coin"
-        options={coinItems}
-        selectedKey={coin}
-        onSelect={desk.setAmountCoin}
-        onClose={() => setCoinOpen(false)}
-        palette={palette}
-        themed={themed}
-      />
-    </View>
-  );
-};
-
-const TradeRow = ({ row, palette, themed }) => {
-  const isBuy = row.type === "Buy";
-  return (
-    <View style={[themed.tradeCard, styles.tradeCard]}>
-      <View style={styles.spaceBetween}>
-        <View style={styles.row}>
-          <CoinIcon coin={{ short_name: row.base, base_currency: row.base }} style={styles.coinIcon} />
-          <AppText weight={SEMI_BOLD} style={{ color: palette.text, fontSize: 14 }}>{row.pair}</AppText>
-        </View>
-        <AppText weight={SEMI_BOLD} style={{ color: isBuy ? "#20BF7A" : "#f6465d", fontSize: 13 }}>{row.type}</AppText>
-      </View>
-      <AppText style={{ color: palette.muted, fontSize: 12, marginTop: 6 }}>{row.date}</AppText>
-      <View style={[styles.spaceBetween, { marginTop: 8 }]}>
-        <AppText style={{ color: palette.stepText, fontSize: 12 }}>{row.amount}</AppText>
-        <AppText style={{ color: palette.stepText, fontSize: 12 }}>{row.price}</AppText>
-      </View>
-      <AppText weight={MEDIUM} style={{ color: palette.text, fontSize: 13, marginTop: 4 }}>Total {row.total}</AppText>
-    </View>
-  );
-};
-
 const OtcDashboard = () => {
   const desk = useOtcDesk();
   const { isDark } = useTheme();
   const palette = isDark ? DARK_PALETTE : LIGHT_PALETTE;
   const themed = useMemo(() => getThemedStyles(palette), [palette]);
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const recentRows = useMemo(() => completedTrades(desk.trades, 5), [desk.trades]);
-  const allRows = useMemo(() => completedTrades(desk.trades), [desk.trades]);
   const insets = useSafeAreaInsets();
   const headerTop = insets.top || (Platform.OS === "ios" ? 59 : StatusBar.currentHeight || 24);
   const heroTop = headerTop + HEADER_HEIGHT;
@@ -792,31 +425,28 @@ const OtcDashboard = () => {
     opacity: interpolate(scrollY.value, [0, HEADER_FADE_DISTANCE], [0, 1], Extrapolation.CLAMP),
   }));
 
+  // Match web OtcTradeLanding: login gate, then open trade screen.
   const openOtcTrade = () => {
-    NavigationService.navigate(OTC_TRADE_SCREEN, {
-      otcDraft: {
-        amount: desk.amount,
-        amountAsset: desk.amountAsset,
-        pairKey: desk.pairKey || "BTC/USDT",
-        quoteType: desk.quoteType,
-      },
-    });
+    if (!desk.isLoggedIn) {
+      desk.goToLogin();
+      return;
+    }
+    NavigationService.navigate(OTC_TRADE_SCREEN);
   };
 
   return (
     <View style={[styles.flex1, { backgroundColor: palette.pageBg }]}>
       <SystemBars style={isDark ? "light" : "dark"} />
 
-      <KeyboardAvoidingView style={styles.flex1} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <View style={styles.flex1}>
         <Animated.ScrollView
           ref={scrollRef}
           onScroll={onScroll}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.scrollContent}
         >
-          {/* Hero */}
+          {/* 1. Hero — OtcTradeLanding */}
           <ImageBackground
             source={isDark ? otcHeroBg : otcHeroBgLight}
             style={[styles.hero, { backgroundColor: palette.pageBg }]}
@@ -833,7 +463,7 @@ const OtcDashboard = () => {
 
             <View style={[styles.heroContent, { paddingTop: heroTop + HERO_TITLE_OFFSET }]} pointerEvents="box-none">
               <AppText weight={BOLD} style={styles.heroAccent}>
-                OTC Desk
+                OTC Trade
               </AppText>
               <AppText weight={BOLD} style={themed.heroTitle} numberOfLines={1} adjustsFontSizeToFit>
                 Built for large crypto trades.
@@ -853,41 +483,7 @@ const OtcDashboard = () => {
             </View>
           </ImageBackground>
 
-          {/* Complete Trading Suite */}
-          <View style={[styles.section, styles.suiteSection, { backgroundColor: palette.sectionBg }]}>
-            <GradientTitle
-              text="Complete Trading Suite"
-              endColor={isDark ? "#FFFFFF" : palette.text}
-              style={styles.suiteTitle}
-            />
-
-            <RequestQuoteCard desk={desk} palette={palette} themed={themed} onContinue={openOtcTrade} />
-
-            <View style={[themed.card, styles.worksCard]}>
-              <AppText weight={SEMI_BOLD} style={themed.cardTitle}>
-                How It OTC Works?
-              </AppText>
-              <View style={styles.stepsList}>
-                {HOW_IT_WORKS.map((step, index) => (
-                  <View key={step.title} style={styles.stepItem}>
-                    <View style={styles.stepNum}>
-                      <AppText weight={BOLD} style={styles.stepNumText}>
-                        {index + 1}
-                      </AppText>
-                    </View>
-                    <View style={styles.flex1}>
-                      <AppText weight={SEMI_BOLD} style={[styles.stepTitle, { color: palette.text }]}>
-                        {step.title}
-                      </AppText>
-                      <AppText style={[styles.stepDesc, { color: palette.stepText }]}>{step.desc}</AppText>
-                    </View>
-                  </View>
-                ))}
-              </View>
-            </View>
-          </View>
-
-          {/* Why Trade with AGCE OTC Desk? */}
+          {/* 2. Why Trade with AGCE OTC Desk? */}
           <View style={[styles.whySection, { backgroundColor: palette.sectionBg }]}>
             <FastImage
               source={isDark ? otcDeskBg : otcDeskBgLight}
@@ -914,28 +510,37 @@ const OtcDashboard = () => {
             </View>
           </View>
 
-          {/* Built for trades */}
+          {/* 3. Built for trades */}
           <View style={[styles.section, { backgroundColor: palette.sectionBg }]}>
-            <View style={styles.wordWrap}>
-              {[
-                { text: "Built for trades that need", color: palette.text },
-                { text: "more than an exchange screen.", color: GOLD_TEXT },
-              ].flatMap(({ text, color }) =>
-                text.split(" ").map((word) => (
-                  <AppText key={`${color}-${word}`} weight={BOLD} style={[themed.builtHeading, { color }]}>
-                    {`${word} `}
-                  </AppText>
-                ))
-              )}
+            <View style={styles.builtTop}>
+              <View style={styles.builtLeft}>
+                <View style={styles.wordWrap}>
+                  {[
+                    { text: "Built for trades that need", color: palette.text },
+                    { text: "more than an exchange screen.", color: GOLD_TEXT },
+                  ].flatMap(({ text, color }) =>
+                    text.split(" ").map((word) => (
+                      <AppText key={`${color}-${word}`} weight={BOLD} style={[themed.builtHeading, { color }]}>
+                        {`${word} `}
+                      </AppText>
+                    ))
+                  )}
+                </View>
+                <AppText style={[styles.builtDesc, { color: palette.builtDesc }]}>
+                  Large orders can create unnecessary market impact when executed through public order books. Our OTC desk provides direct execution and tailored liquidity for high-value transactions.
+                </AppText>
+              </View>
+              <FastImage
+                source={isDark ? otcBuiltTradesBg : otcBuiltTradesBgLight}
+                style={styles.builtSideImage}
+                resizeMode="contain"
+              />
             </View>
-            <AppText style={[styles.builtDesc, { color: palette.builtDesc }]}>
-              Large orders can create unnecessary market impact when executed through public order books. Our OTC desk provides direct execution and tailored liquidity for high-value transactions.
-            </AppText>
             <View style={styles.builtFeatures}>
               {BUILT_FEATURES.map((item) => (
-                <View key={item.title} style={[themed.builtFeature, styles.builtFeature]}>
+                <View key={item.title} style={styles.builtFeature}>
                   <FastImage source={item.icon} style={styles.builtFeatureIcon} resizeMode="contain" />
-                  <AppText weight={BOLD} style={[styles.builtFeatureTitle, { color: palette.text }]}>
+                  <AppText weight={SEMI_BOLD} style={[styles.builtFeatureTitle, { color: palette.text }]}>
                     {item.title}
                   </AppText>
                   <AppText style={[styles.builtFeatureDesc, { color: palette.builtDesc }]}>{item.desc}</AppText>
@@ -943,65 +548,8 @@ const OtcDashboard = () => {
               ))}
             </View>
           </View>
-
-          {/* Recent Completed Trades */}
-          {/* <View style={[styles.section, styles.recentSection, { backgroundColor: palette.sectionBg }]}>
-            <View style={styles.recentHeader}>
-              <AppText
-                weight={BOLD}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.62}
-                style={[themed.sectionHeading, styles.recentHeading]}
-              >
-                Recent Completed Trades
-              </AppText>
-              <TouchableOpacity
-                style={styles.viewAllHit}
-                onPress={() => (desk.isLoggedIn ? setHistoryOpen(true) : desk.goToLogin())}
-              >
-                <AppText weight={SEMI_BOLD} numberOfLines={1} style={styles.viewAll}>
-                  View All ›
-                </AppText>
-              </TouchableOpacity>
-            </View>
-            {desk.tradesLoading ? (
-              <View style={themed.emptyBox}>
-                <AppText style={[styles.emptyText, { color: palette.stepText }]}>Loading trades…</AppText>
-              </View>
-            ) : recentRows.length ? (
-              <View style={styles.tradeList}>
-                {recentRows.map((row) => (
-                  <TradeRow key={row.id} row={row} palette={palette} themed={themed} />
-                ))}
-              </View>
-            ) : (
-              <View style={themed.emptyBox}>
-                <AppText style={[styles.emptyText, { color: palette.stepText }]}>No completed OTC trades yet.</AppText>
-              </View>
-            )}
-            <Modal visible={historyOpen} transparent animationType="slide" onRequestClose={() => setHistoryOpen(false)}>
-              <Pressable style={styles.sheetOverlay} onPress={() => setHistoryOpen(false)} />
-              <View style={[styles.sheet, { backgroundColor: palette.sheetBg, borderColor: palette.sheetBorder }]}>
-                <View style={styles.sheetHeader}>
-                  <AppText weight={SEMI_BOLD} style={{ color: palette.text, fontSize: 18 }}>Trade History</AppText>
-                  <TouchableOpacity onPress={() => setHistoryOpen(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                    <Icon name="close" size={22} color={palette.text} />
-                  </TouchableOpacity>
-                </View>
-                <FlatList
-                  data={allRows}
-                  keyExtractor={(item) => String(item.id)}
-                  ListEmptyComponent={
-                    <AppText style={[styles.sheetEmpty, { color: palette.muted }]}>No completed OTC trades yet.</AppText>
-                  }
-                  renderItem={({ item }) => <TradeRow row={item} palette={palette} themed={themed} />}
-                />
-              </View>
-            </Modal>
-          </View> */}
         </Animated.ScrollView>
-      </KeyboardAvoidingView>
+      </View>
 
       <View style={[styles.header, { paddingTop: headerTop }]} pointerEvents="box-none">
         <Animated.View
@@ -1576,39 +1124,53 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
+  builtTop: {
+    marginBottom: 18,
+  },
+  builtLeft: {
+    marginBottom: 12,
+  },
+  builtSideImage: {
+    width: "100%",
+    height: SCREEN_WIDTH * 0.42,
+    borderRadius: 14,
+    marginBottom: 4,
+  },
   builtDesc: {
     fontSize: 15,
     lineHeight: 22,
-    marginBottom: 14,
+    marginTop: 10,
+    marginBottom: 0,
   },
   builtFeatures: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
-    rowGap: BUILT_GRID_GAP,
+    rowGap: BUILT_GRID_GAP + 6,
   },
   builtFeature: {
     width: BUILT_CARD_WIDTH,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingTop: 12,
-    paddingBottom: 12,
+    paddingHorizontal: 2,
+    paddingTop: 4,
+    paddingBottom: 4,
   },
   builtFeatureIcon: {
-    width: 40,
-    height: 40,
-    marginBottom: 10,
+    width: 44,
+    height: 44,
+    marginBottom: 8,
   },
   builtFeatureTitle: {
     fontSize: 15,
     lineHeight: 20,
     letterSpacing: -0.2,
-    marginBottom: 8,
+    marginBottom: 6,
   },
   builtFeatureDesc: {
     fontSize: 13,
     lineHeight: 19,
+  },
+  tabDisabled: {
+    opacity: 0.45,
   },
   recentSection: {
     paddingTop: 8,

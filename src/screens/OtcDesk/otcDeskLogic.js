@@ -190,6 +190,19 @@ export function formatAvail(value) {
   return n.toLocaleString(undefined, { maximumFractionDigits: 8 });
 }
 
+/** USDT/USDC/USD → 2 dp (web OtcRfqForm); other assets → 8. */
+export function amountPlaces(code) {
+  const asset = String(code || "").toUpperCase();
+  if (asset === "USDT" || asset === "USDC" || asset === "USD") return 2;
+  return 8;
+}
+
+export function hasPositiveAmount(value) {
+  const text = String(value || "").trim();
+  if (!/^\d+(\.\d+)?$/.test(text)) return false;
+  return Number(text) > 0;
+}
+
 /** Digits and one decimal point only. Letters such as "0.0d" are dropped. */
 export function sanitizeAmount(raw, places = 8) {
   let text = String(raw ?? "").replace(/[^\d.]/g, "");

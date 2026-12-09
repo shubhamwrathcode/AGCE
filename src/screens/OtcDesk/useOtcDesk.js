@@ -778,6 +778,8 @@ export default function useOtcDesk(draft) {
     ticker,
     submitting,
     deskOpen,
+    buyOpen: true,
+    sellOpen: true,
     view,
     countdownMs,
     requestLeftMs,
