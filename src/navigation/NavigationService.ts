@@ -2,9 +2,39 @@ import {CommonActions, StackActions} from '@react-navigation/native';
 import {DrawerActions} from '@react-navigation/native';
 
 let navigator: any;
+let navigationReady = false;
+const navigationReadyWaiters: Array<() => void> = [];
 
 function setTopLevelNavigator(navigatorRef: any) {
   navigator = navigatorRef;
+}
+
+function setNavigationReady() {
+  navigationReady = true;
+  const pending = navigationReadyWaiters.splice(0, navigationReadyWaiters.length);
+  pending.forEach(task => {
+    try {
+      task();
+    } catch {
+      // A notification route must not break the navigator.
+    }
+  });
+}
+
+function isNavigationReady() {
+  return navigationReady && !!navigator;
+}
+
+function runWhenNavigationReady(task: () => void) {
+  if (isNavigationReady()) {
+    try {
+      task();
+    } catch {
+      // A notification route must not break the navigator.
+    }
+    return;
+  }
+  navigationReadyWaiters.push(task);
 }
 
 function navigate(routeName: string, params?: object) {
@@ -93,6 +123,9 @@ export default {
   goBack,
   navigate,
   setTopLevelNavigator,
+  setNavigationReady,
+  isNavigationReady,
+  runWhenNavigationReady,
   openDrawer,
   closeDrawer,
   pop,

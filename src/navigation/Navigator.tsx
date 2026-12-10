@@ -1174,6 +1174,9 @@ const Navigator = () => {
       ref={(navigationRef) => {
         NavigationService.setTopLevelNavigator(navigationRef);
       }}
+      onReady={() => {
+        NavigationService.setNavigationReady();
+      }}
     >
       <KycFormProvider>
         <RootStackScreen />

@@ -8,6 +8,9 @@ enableScreens(false);
 import {AppRegistry, LogBox, Text, TextInput, View} from 'react-native';
 import registerCallableModule from 'react-native/Libraries/Core/registerCallableModule';
 import {name as appName} from './app.json';
+import {registerBackgroundNotificationHandlers} from './src/services/notifications/backgroundHandler';
+
+registerBackgroundNotificationHandlers();
 
 // Fabric/bridgeless does not register Paper's RCTEventEmitter. Some native
 // modules still call receiveEvent/receiveTouches; register a no-op so they

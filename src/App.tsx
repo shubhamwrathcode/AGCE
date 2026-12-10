@@ -17,6 +17,7 @@ import NavigationService from "./navigation/NavigationService";
 import { KYC_STATUS_SCREEN } from "./navigation/routes";
 import { CHART_WEB_BASE_URL } from "./helper/Constants";
 import { configureGoogleSignIn } from "./helper/googleSignIn";
+import { setupPushNotifications } from "./services/notifications/setupPushNotifications";
 
 class AppErrorBoundary extends Component<
   { children: ReactNode },
@@ -112,6 +113,8 @@ const MainApp = () => {
       /* splash module may be missing on New Architecture */
     }
   }, []);
+
+  useEffect(() => setupPushNotifications(), []);
 
   useEffect(() => {
     const sub = Linking.addEventListener("url", ({ url }) => {

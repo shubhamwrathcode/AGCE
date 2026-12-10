@@ -5,6 +5,10 @@
 #import <ReactAppDependencyProvider/RCTAppDependencyProvider.h>
 #import <GoogleSignIn/GoogleSignIn.h>
 
+#if __has_include(<Firebase.h>)
+#import <Firebase.h>
+#endif
+
 @implementation AppDelegate
 
 - (BOOL)application:(UIApplication *)application
@@ -12,6 +16,15 @@
   self.moduleName = @"AGCX";
   self.dependencyProvider = [RCTAppDependencyProvider new];
   self.initialProps = @{};
+
+#if __has_include(<Firebase.h>)
+  if ([FIRApp defaultApp] == nil) {
+    NSString *firebasePlistPath = [[NSBundle mainBundle] pathForResource:@"GoogleService-Info" ofType:@"plist"];
+    if (firebasePlistPath != nil) {
+      [FIRApp configure];
+    }
+  }
+#endif
 
   return [super application:application
       didFinishLaunchingWithOptions:launchOptions];
