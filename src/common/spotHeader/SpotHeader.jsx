@@ -189,7 +189,9 @@ const SpotHeader = ({
             <FastImage source={back_ic} style={{ width: 20, height: 20 }} resizeMode="contain" tintColor={darkMode ? colors.white : colors.black} />
           </TouchableOpacity>
           <View style={styles.topTabs}>
-            {["Spot", "Margin", "Buy Crypto"].map((t, idx, arr) => {
+            {["Spot", 
+            // "Margin",
+             "Buy Crypto"].map((t, idx, arr) => {
               const active = t === activeHeaderTab;
               return (
                 <TouchableOpacity

@@ -123,9 +123,9 @@ const DeferredTabScene = ({ children }) => {
 };
 
 const SPOT_SUB_TABS = [
-  { key: "spot", title: "Spot" },
-  { key: "cross", title: "Cross Margin" },
-  { key: "isolated", title: "Isolated Margin" },
+  // { key: "spot", title: "Spot" },
+  // { key: "cross", title: "Cross Margin" },
+  // { key: "isolated", title: "Isolated Margin" },
 ];
 
 // Isolated and Cross used to be top-level wallet tabs; old `activeTab` params land on the matching Spot sub-tab.

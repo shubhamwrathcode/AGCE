@@ -103,18 +103,18 @@ const HomeMenuBar = () => {
       icon: isDark ? spotIconDarkTheme : spotIcon,
       onPress: () => NavigationService.navigate(TRADE_SCREEN),
     },
-    {
-      id: "2",
-      title: "Margin",
-      icon: margin,
-      onPress: () => NavigationService.navigate(TRADE_SCREEN, { activeTab: "Margin" }),
-    },
     // {
-    //   id: "3",
-    //   title: "Wallet",
-    //   icon: wallet_ic,
-    //   onPress: () => NavigationService.navigate(WALLET_SCREEN),
+    //   id: "2",
+    //   title: "Margin",
+    //   icon: margin,
+    //   onPress: () => NavigationService.navigate(TRADE_SCREEN, { activeTab: "Margin" }),
     // },
+    {
+      id: "3",
+      title: "Wallet",
+      icon: wallet_ic,
+      onPress: () => NavigationService.navigate(WALLET_SCREEN),
+    },
     {
       id: "3",
       title: "OTC Desk",
