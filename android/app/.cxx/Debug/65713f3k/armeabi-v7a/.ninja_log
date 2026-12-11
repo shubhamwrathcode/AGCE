@@ -155,3 +155,5 @@
 175325	194481	1796898777341019045	RNCWebViewSpec_autolinked_build/CMakeFiles/react_codegen_RNCWebViewSpec.dir/react/renderer/components/RNCWebViewSpec/ComponentDescriptors.cpp.o	c1d544da81f18d8c
 177677	194643	1796898777530648529	RNCWebViewSpec_autolinked_build/CMakeFiles/react_codegen_RNCWebViewSpec.dir/react/renderer/components/RNCWebViewSpec/Props.cpp.o	dbc396d81c9a8db4
 194643	195565	1796898778396382245	/Users/wrathcodetechnology/Desktop/Projects/AGCE/android/app/build/intermediates/cxx/Debug/65713f3k/obj/armeabi-v7a/libappmodules.so	885178cd549d32af
+24	145	0	/Users/wrathcodetechnology/Desktop/Projects/AGCE/android/app/.cxx/Debug/65713f3k/armeabi-v7a/CMakeFiles/cmake.verify_globs	aacb11336a7c07cc
+0	172	0	clean	8776b6e47c663c16
