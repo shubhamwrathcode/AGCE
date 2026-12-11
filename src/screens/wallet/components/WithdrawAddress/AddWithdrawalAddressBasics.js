@@ -457,7 +457,8 @@ const AddWithdrawalAddressBasics = ({
           <View style={{ marginBottom: 20 }}>
             <AppText type={FOURTEEN} weight={SEMI_BOLD} style={{ color: themeColors.text, marginBottom: 8 }}>Country of residence</AppText>
             <TouchableOpacity
-              onPress={() => saveAddrCountrySheetRef.current?.open()}
+              onPress={() => saveAddrCountrySheetRef?.current?.open?.()}
+              activeOpacity={0.75}
               style={{
                 backgroundColor: isDark ? darkTheme.darkThemeInputColor : "#EDEDEE",
                 borderRadius: 9,

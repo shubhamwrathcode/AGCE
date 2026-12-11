@@ -381,7 +381,16 @@ const WithdrawForm = () => {
   const [faqActiveIndex, setFaqActiveIndex] = useState(null);
   const networkSheetRef = useRef(null);
 
-  const saveAddrCountrySheetRef = useRef(null);
+  const [saveAddrCountryPickerOpen, setSaveAddrCountryPickerOpen] = useState(false);
+  const saveAddrCountrySheetRef = useRef({
+    open: () => {},
+    close: () => {},
+  });
+  saveAddrCountrySheetRef.current.open = () => {
+    Keyboard.dismiss();
+    setSaveAddrCountryPickerOpen(true);
+  };
+  saveAddrCountrySheetRef.current.close = () => setSaveAddrCountryPickerOpen(false);
   const [isWithdrawConfirmOpen, setIsWithdrawConfirmOpen] = useState(false);
   const [isWithdrawSummaryOpen, setIsWithdrawSummaryOpen] = useState(false);
   const withdrawConfirmSheetRef = useRef(null);
@@ -2072,27 +2081,47 @@ const WithdrawForm = () => {
       </View>
     </RBSheet>
   );
-  const saveAddrBeneficiaryCountrySheetOnly = (
-    <RBSheet customModalProps={{ statusBarTranslucent: true }}
-      ref={saveAddrCountrySheetRef}
-      height={AGCE_COUNTRY_SHEET_HEIGHT}
-      closeOnDragDown
-      closeOnPressMask
-      customStyles={{
-        container: {
-          borderTopLeftRadius: 20,
-          borderTopRightRadius: 20,
-          backgroundColor: themeColors.background,
-        },
-        wrapper: { backgroundColor: "rgba(0,0,0,0.6)" },
-        draggableIcon: { backgroundColor: colors.textGray },
+  const saveAddrBeneficiaryCountryOverlay = saveAddrCountryPickerOpen ? (
+    <View
+      pointerEvents="auto"
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        zIndex: 100,
+        elevation: 100,
+        justifyContent: "flex-end",
       }}
     >
-      <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 16 }}>
+      <Pressable
+        style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.6)" }}
+        onPress={() => setSaveAddrCountryPickerOpen(false)}
+      />
+      <View
+        style={{
+          height: AGCE_COUNTRY_SHEET_HEIGHT,
+          backgroundColor: themeColors.background,
+          borderTopLeftRadius: 20,
+          borderTopRightRadius: 20,
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 16,
+        }}
+      >
+        <View style={{ alignItems: "center", marginBottom: 8 }}>
+          <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: colors.textGray }} />
+        </View>
         <AppText weight={SEMI_BOLD} type={SIXTEEN} style={{ color: themeColors.text, marginBottom: 14 }}>
           Select country
         </AppText>
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 10 }}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          nestedScrollEnabled
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 10 }}
+        >
           {countriesList.map((c, idx) => {
             const countryName = c.label.split("(")[0].trim();
             const selected = saveAddrBenCountry === countryName;
@@ -2110,7 +2139,7 @@ const WithdrawForm = () => {
                 }}
                 onPress={() => {
                   setSaveAddrBenCountry(countryName);
-                  saveAddrCountrySheetRef.current?.close();
+                  setSaveAddrCountryPickerOpen(false);
                 }}
                 activeOpacity={0.75}
               >
@@ -2121,7 +2150,7 @@ const WithdrawForm = () => {
                   </AppText>
                 </View>
                 {selected ? (
-                  <FastImage source={checkIc} style={{ width: 14, height: 14, }}
+                  <FastImage source={checkIc} style={{ width: 14, height: 14 }}
                     tintColor={isDark ? "#FFFFFF" : "#000000"}
                     resizeMode="contain" />
                 ) : null}
@@ -2130,8 +2159,8 @@ const WithdrawForm = () => {
           })}
         </ScrollView>
       </View>
-    </RBSheet>
-  );
+    </View>
+  ) : null;
 
   const withdrawLimitInfoSheetOnly = (
     <RBSheet customModalProps={{ statusBarTranslucent: true }}
@@ -2264,6 +2293,7 @@ const WithdrawForm = () => {
     setSaveAddrBenFullName("");
     setSaveAddrBenPan("");
     setSaveAddrBenCountry("");
+    setSaveAddrCountryPickerOpen(false);
     setSaveAddrBenPin("");
     setSaveAddrBenAddress("");
     setSaveAddrProofMethod("satoshi");
@@ -3144,7 +3174,6 @@ const WithdrawForm = () => {
       {withdrawNetworkSheetOnly}
 
       {withdrawAgceCountrySheetOnly}
-      {saveAddrBeneficiaryCountrySheetOnly}
       <RBSheet customModalProps={{ statusBarTranslucent: true }}
         ref={withdrawConfirmSheetRef}
         closeOnDragDown
@@ -3579,11 +3608,13 @@ const WithdrawForm = () => {
             backgroundColor: themeColors.background,
             borderTopLeftRadius: 24,
             borderTopRightRadius: 24,
+            overflow: "hidden",
           },
           wrapper: { backgroundColor: "rgba(0,0,0,0.6)" },
           draggableIcon: { display: "none" }
         }}
       >
+        <View style={{ flex: 1 }}>
         <View style={{
           flex: 1,
           paddingHorizontal: 24,
@@ -3790,6 +3821,7 @@ const WithdrawForm = () => {
                   } else if (saveAddrStep === "owner") {
                     setSaveAddrStep("form");
                   } else if (saveAddrStep === "other_identity") {
+                    setSaveAddrCountryPickerOpen(false);
                     setSaveAddrStep("owner");
                   } else if (saveAddrStep === "wallet_type") {
                     if (saveAddrOwnership === "SELF") setSaveAddrStep("owner");
@@ -4182,6 +4214,8 @@ const WithdrawForm = () => {
               })()}
             </View>
           )}
+        </View>
+        {saveAddrBeneficiaryCountryOverlay}
         </View>
       </RBSheet>
 
