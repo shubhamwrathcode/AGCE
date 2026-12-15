@@ -18,7 +18,7 @@ import { AuthHeader, AuthEmailPhoneTabBar, AuthPhoneInput } from "../../shared/c
 import { authStyles } from "./authStyles";
 import { BASE_URL } from "../../helper/Constants";
 import { showError } from "../../helper/logger";
-import { isAppleSignInCancelled, performAppleSignIn, buildAppleThirdPartyBody, appleSignInErrorMessage } from "../../helper/appleSignIn";
+import { isAppleSignInCancelled, isAppleSignInSuperseded, performAppleSignIn, buildAppleThirdPartyBody, appleSignInErrorMessage } from "../../helper/appleSignIn";
 import Toast from "react-native-simple-toast";
 import { appOperation } from "../../appOperation";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
@@ -305,20 +305,31 @@ const Register = () => {
     }
   };
 
+  const appleAttemptRef = useRef(0);
+
   const signupWithApple = async () => {
-    if (isAppleSignInInProgress || isGoogleSignInInProgress) {
+    if (isGoogleSignInInProgress) {
       return;
     }
+    const attempt = ++appleAttemptRef.current;
+    let superseded = false;
+    console.log("loginApple")
     try {
       setIsAppleSignInInProgress(true);
       dispatch(setLoading(true));
       const apple = await performAppleSignIn();
+      if (attempt !== appleAttemptRef.current) return;
       const data = buildAppleThirdPartyBody(apple, {
         referral_code: referCode || "",
       });
       logRegisterPayload("Apple signup", "user/third-party-signup", data);
-      dispatch(googleRegister(data, () => { }, () => { }, handleClearCaptcha));
+      await dispatch(googleRegister(data, () => { }, () => { }, handleClearCaptcha));
+      console.log("data here",data)
     } catch (error) {
+      if (attempt !== appleAttemptRef.current || isAppleSignInSuperseded(error)) {
+        superseded = true;
+        return;
+      }
       console.warn("[Register] Apple Sign-In Error:", error?.code, error?.message, error);
       if (isAppleSignInCancelled(error)) {
         showError("Apple Sign-In was cancelled");
@@ -326,8 +337,10 @@ const Register = () => {
       }
       showError(appleSignInErrorMessage(error));
     } finally {
-      setIsAppleSignInInProgress(false);
-      dispatch(setLoading(false));
+      if (!superseded && attempt === appleAttemptRef.current) {
+        setIsAppleSignInInProgress(false);
+        dispatch(setLoading(false));
+      }
     }
   };
 

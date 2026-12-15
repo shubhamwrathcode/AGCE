@@ -20,7 +20,8 @@ export const SELECTED_LANGUAGE = 'SELECTED_LANGUAGE';
  * (`https://agcebackend.wrathcode.com`). Used by AppOperation for `v1/...` calls.
  */
 
-export const BASE_URL = 'https://backend.arabglobal.ae/';
+export const BASE_URL = 'https://backend.arabglobal.ae/';   //live 
+
 // export const BASE_URL = 'https://4dmhsd2b-9503.uks1.devtunnels.ms/';
 
 

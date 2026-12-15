@@ -11,7 +11,7 @@ import { AppSafeAreaView, AppText, Button, ELEVEN, FIFTEEN, FOURTEEN, Input, MED
 import KeyBoardAware from "../../shared/components/KeyboardAware";
 import { authStyles } from "./authStyles";
 import { showError } from "../../helper/logger";
-import { isAppleSignInCancelled, performAppleSignIn, buildAppleThirdPartyBody, appleSignInErrorMessage } from "../../helper/appleSignIn";
+import { isAppleSignInCancelled, isAppleSignInSuperseded, performAppleSignIn, buildAppleThirdPartyBody, appleSignInErrorMessage } from "../../helper/appleSignIn";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import {
   googleLogin,
@@ -198,22 +198,31 @@ const Login = (): JSX.Element => {
     }
   };
 
+  const appleAttemptRef = useRef(0);
+
   const signInWithApple = async () => {
-    if (isAppleSignInInProgress || isGoogleSignInInProgress || isPasskeySignInInProgress) {
+    if (isGoogleSignInInProgress || isPasskeySignInInProgress) {
       return;
     }
+    const attempt = ++appleAttemptRef.current;
+    let superseded = false;
     try {
       setIsAppleSignInInProgress(true);
       dispatch(setLoading(true));
       const apple = await performAppleSignIn();
+      if (attempt !== appleAttemptRef.current) return;
       const data = buildAppleThirdPartyBody(apple);
       console.log("[Login] Apple third-party-login payload", {
         type: data.type,
         codeLength: data.code?.length,
         tokenLength: data.Token?.length,
       });
-      dispatch(googleLogin(data));
+      await dispatch(googleLogin(data));
     } catch (error: any) {
+      if (attempt !== appleAttemptRef.current || isAppleSignInSuperseded(error)) {
+        superseded = true;
+        return;
+      }
       console.warn("[Login] Apple Sign-In Error:", error?.code, error?.message, error);
       if (isAppleSignInCancelled(error)) {
         showError("Apple Sign-In was cancelled");
@@ -221,8 +230,10 @@ const Login = (): JSX.Element => {
       }
       showError(appleSignInErrorMessage(error));
     } finally {
-      setIsAppleSignInInProgress(false);
-      dispatch(setLoading(false));
+      if (!superseded && attempt === appleAttemptRef.current) {
+        setIsAppleSignInInProgress(false);
+        dispatch(setLoading(false));
+      }
     }
   };
 

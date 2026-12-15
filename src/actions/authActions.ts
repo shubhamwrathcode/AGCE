@@ -162,13 +162,21 @@ export const register =
   (data: RegistrationProps, setData = () => { }, setVerifyToken = (data: any) => { }, handleClearCaptcha = () => { }) => async (dispatch: AppDispatch) => {
     try {
       dispatch(setLoading(true));
+      const body = data as any;
+      if (__DEV__) {
+        console.log('[register_email] request', {
+          email: body?.email,
+          hasPassword: !!body?.password,
+          referral_code: body?.referral_code || undefined,
+          hasCaptchaToken: !!body?.token,
+        });
+      }
       const response: any = await appOperation.guest.register_email(data);
       if (__DEV__) {
         console.log('[register_email] API response:', JSON.stringify(response, null, 2));
       }
       if (!response.success) {
         showError(response.message);
-        // handleClearCaptcha();
       } else {
         const tok = extractTokenFromAuthResponse(response);
         if (__DEV__) {
@@ -182,11 +190,10 @@ export const register =
     } catch (e: any) {
       console.log('[register_email] API error:', e?.message ?? e, e?.response ?? '');
       logger(e);
-      showError(e?.message);
-      // handleClearCaptcha();
+      showError(e?.response?.data?.message || e?.message || 'Registration failed. Please try again.');
     } finally {
       dispatch(setLoading(false));
-      // handleClearCaptcha();
+      handleClearCaptcha();
     }
   };
 
@@ -194,6 +201,16 @@ export const registerWithPhone =
   (data: RegistrationProps, setData = () => { }, setVerifyToken = (data: any) => { }, handleClearCaptcha = () => { }) => async (dispatch: AppDispatch) => {
     try {
       dispatch(setLoading(true));
+      const body = data as any;
+      if (__DEV__) {
+        console.log('[register_phone] request', {
+          phone: body?.phone,
+          country_code: body?.country_code,
+          hasPassword: !!body?.password,
+          referral_code: body?.referral_code || undefined,
+          hasCaptchaToken: !!body?.token,
+        });
+      }
       const response: any = await appOperation.guest.register_phone(data);
       if (__DEV__) {
         console.log('[register_phone] API response:', JSON.stringify(response, null, 2));
@@ -216,7 +233,7 @@ export const registerWithPhone =
     } catch (e: any) {
       console.log('[register_phone] API error:', e?.message ?? e, e?.response ?? '');
       logger(e);
-      showError(e?.message);
+      showError(e?.response?.data?.message || e?.message || 'Registration failed. Please try again.');
       handleClearCaptcha();
     } finally {
       dispatch(setLoading(false));

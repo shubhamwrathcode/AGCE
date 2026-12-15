@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from "react";
-import { Linking, StyleSheet, View } from "react-native";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AppState, Keyboard, Linking, StyleSheet, View } from "react-native";
 import Ionicons from "react-native-vector-icons/Ionicons";
-import { useRoute } from "@react-navigation/native";
+import { useFocusEffect, useRoute } from "@react-navigation/native";
+import Recaptcha from "react-native-recaptcha-that-works";
 import { AppSafeAreaView, AppText, BOLD, Button, ELEVEN, FOURTEEN, Input, SEMI_BOLD, SIXTEEN, THIRTEEN, TWELVE, TWENTY_SIX } from "../../shared";
 import { AuthHeader } from "../../shared/components";
 import NavigationService from "../../navigation/NavigationService";
@@ -13,6 +14,9 @@ import { useTheme } from "../../hooks/useTheme";
 import FastImage from "react-native-fast-image";
 import { checkIc, closeIcon, minus } from "../../helper/ImageAssets";
 import { colors } from "../../theme/colors";
+import { CAPTCHA_BASE_URL, CAPTCHA_SITE_KEY } from "../../helper/Constants";
+
+const CAPTCHA_MAX_AGE_MS = 2 * 60 * 1000;
 
 const RuleItem = ({ state, label, doneColor }) => {
   const isOk = state === "ok";
@@ -45,7 +49,11 @@ const RuleItem = ({ state, label, doneColor }) => {
 const SetPassword = () => {
   const route = useRoute();
   const dispatch = useAppDispatch();
-  const { colors: themeColors } = useTheme();
+  const { colors: themeColors, isDark } = useTheme();
+  const recaptchaRef = useRef(null);
+  const pendingSignupAfterCaptcha = useRef(false);
+  const backgroundedAt = useRef(null);
+  const [captchaToken, setCaptchaToken] = useState(null);
   const languages = useAppSelector((state) => state.account.languages);
   const showButtonLoading = useAppSelector((state) => state.auth.isLoading && state.auth.loadingFor !== "otp");
   const [password, setPassword] = useState("");
@@ -124,12 +132,63 @@ const SetPassword = () => {
     return signupPasswordRules.every((r) => r.passes(p));
   }, [password, signupPasswordRules]);
 
-  const onSubmit = () => {
-    if (!isReady) {
+  const resetSignupCaptcha = () => {
+    setCaptchaToken(null);
+    pendingSignupAfterCaptcha.current = false;
+    recaptchaRef.current?.close();
+  };
+
+  useFocusEffect(
+    React.useCallback(() => {
+      setCaptchaToken(null);
+      pendingSignupAfterCaptcha.current = false;
+    }, [])
+  );
+
+  useEffect(() => {
+    setCaptchaToken(null);
+    pendingSignupAfterCaptcha.current = false;
+  }, [signupType, signUpId]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next === "background") {
+        backgroundedAt.current = Date.now();
+        return;
+      }
+      if (next !== "active" || backgroundedAt.current == null) {
+        return;
+      }
+      const elapsed = Date.now() - backgroundedAt.current;
+      backgroundedAt.current = null;
+      if (elapsed >= CAPTCHA_MAX_AGE_MS) {
+        setCaptchaToken(null);
+        pendingSignupAfterCaptcha.current = false;
+        recaptchaRef.current?.close();
+      }
+    });
+    return () => sub.remove();
+  }, []);
+
+  const submitRegistration = (captchaOverride) => {
+    const token = captchaOverride ?? captchaToken ?? "";
+    if (CAPTCHA_SITE_KEY && !token) {
+      showError("Please complete the CAPTCHA first!");
       return;
     }
 
-    setPasswordError(false);
+    if (__DEV__) {
+      console.log("[Register] signup payload", {
+        signupType,
+        email: signupType === "email" ? String(signUpId).trim() : undefined,
+        phone: signupType === "phone" ? +signUpId : undefined,
+        country_code: signupType === "phone"
+          ? (countryCode?.[0] ? `+${countryCode[0]}` : "+91")
+          : undefined,
+        referral_code: referCode || undefined,
+        hasCaptchaToken: !!token,
+      });
+    }
 
     if (signupType === "email") {
       dispatch(
@@ -138,11 +197,11 @@ const SetPassword = () => {
             email: String(signUpId).trim(),
             password,
             referral_code: referCode || "",
-            token: "",
+            token,
           },
           () => { },
           () => { },
-          () => { }
+          resetSignupCaptcha
         )
       );
       return;
@@ -155,13 +214,30 @@ const SetPassword = () => {
           phone: +signUpId,
           password,
           referral_code: referCode || "",
-          token: "",
+          token,
         },
         () => { },
         () => { },
-        () => { }
+        resetSignupCaptcha
       )
     );
+  };
+
+  const onSubmit = () => {
+    if (!isReady || showButtonLoading) {
+      return;
+    }
+
+    setPasswordError(false);
+    Keyboard.dismiss();
+
+    if (CAPTCHA_SITE_KEY && !captchaToken) {
+      pendingSignupAfterCaptcha.current = true;
+      recaptchaRef.current?.open();
+      return;
+    }
+
+    submitRegistration();
   };
 
   return (
@@ -185,6 +261,7 @@ const SetPassword = () => {
           onChangeText={(v) => {
             if (passwordError) setPasswordError(false);
             setPassword(v);
+            if (captchaToken) resetSignupCaptcha();
           }}
           secureTextEntry={isPasswordVisible}
           isSecure
@@ -214,6 +291,38 @@ const SetPassword = () => {
           containerStyle={{ marginTop: 28 }}
         />
       </View>
+      {CAPTCHA_SITE_KEY ? (
+        <Recaptcha
+          ref={recaptchaRef}
+          siteKey={CAPTCHA_SITE_KEY}
+          baseUrl={CAPTCHA_BASE_URL}
+          size="normal"
+          theme={isDark ? "dark" : "light"}
+          onVerify={(token) => {
+            setCaptchaToken(token);
+            const shouldSignup = pendingSignupAfterCaptcha.current;
+            pendingSignupAfterCaptcha.current = false;
+            if (shouldSignup) {
+              submitRegistration(token);
+            }
+          }}
+          onExpire={() => {
+            setCaptchaToken(null);
+            pendingSignupAfterCaptcha.current = false;
+            showError("Captcha expired. Please try again.");
+          }}
+          onError={() => {
+            setCaptchaToken(null);
+            pendingSignupAfterCaptcha.current = false;
+            showError("Captcha failed to load. Please try again.");
+          }}
+          onClose={() => {
+            setTimeout(() => {
+              pendingSignupAfterCaptcha.current = false;
+            }, 0);
+          }}
+        />
+      ) : null}
     </AppSafeAreaView>
   );
 };

@@ -9,6 +9,10 @@
 #import <Firebase.h>
 #endif
 
+#if __has_include(<FirebaseMessaging/FirebaseMessaging.h>)
+#import <FirebaseMessaging/FirebaseMessaging.h>
+#endif
+
 @implementation AppDelegate
 
 - (BOOL)application:(UIApplication *)application
@@ -28,6 +32,22 @@
 
   return [super application:application
       didFinishLaunchingWithOptions:launchOptions];
+}
+
+- (void)application:(UIApplication *)application
+    didRegisterForRemoteNotificationsWithDeviceToken:(NSData *)deviceToken {
+  (void)application;
+#if __has_include(<FirebaseMessaging/FirebaseMessaging.h>)
+  [FIRMessaging messaging].APNSToken = deviceToken;
+#else
+  (void)deviceToken;
+#endif
+}
+
+- (void)application:(UIApplication *)application
+    didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
+  (void)application;
+  NSLog(@"[Push] APNs registration failed: %@", error);
 }
 
 - (BOOL)application:(UIApplication *)application

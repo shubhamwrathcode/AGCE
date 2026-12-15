@@ -60,6 +60,7 @@ const APPLE_FAILED_ERROR_CODE = '1004';
 const APPLE_RETRY_DELAYS_MS = [1000, 2000, 4000];
 /** Adding an Apple Account in Settings (password, 2FA) can take a while. */
 const APPLE_RETURN_TIMEOUT_MS = 10 * 60 * 1000;
+let appleSignInGeneration = 0;
 
 function appleErrorCode(error: unknown): string {
   return typeof error === 'object' && error !== null && 'code' in error
@@ -72,20 +73,41 @@ function isRetryableAppleError(error: unknown): boolean {
   return code === APPLE_UNKNOWN_ERROR_CODE || code === APPLE_FAILED_ERROR_CODE;
 }
 
+function throwIfAppleSignInSuperseded(generation: number): void {
+  if (generation === appleSignInGeneration) return;
+  const error = new Error('Apple Sign-In was restarted');
+  error.name = 'AppleSignInSuperseded';
+  throw error;
+}
+
+export function isAppleSignInSuperseded(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { name?: string }).name === 'AppleSignInSuperseded';
+}
+
 /** Resolves true once the app is in the foreground again, false if that does not happen in time. */
-function waitForAppActive(timeoutMs: number): Promise<boolean> {
+function waitForAppActive(timeoutMs: number, generation: number): Promise<boolean> {
+  if (generation !== appleSignInGeneration) return Promise.resolve(false);
   if (AppState.currentState === 'active') return Promise.resolve(true);
   return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      subscription.remove();
-      resolve(false);
-    }, timeoutMs);
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') return;
+    let settled = false;
+    const finish = (value: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearInterval(poll);
       clearTimeout(timer);
       subscription.remove();
-      resolve(true);
+      resolve(value);
+    };
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (generation !== appleSignInGeneration) finish(false);
+      else if (state === 'active') finish(true);
     });
+    const poll = setInterval(() => {
+      if (generation !== appleSignInGeneration) finish(false);
+      else if (AppState.currentState === 'active') finish(true);
+    }, 400);
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    if (AppState.currentState === 'active') finish(true);
   });
 }
 
@@ -112,6 +134,7 @@ export function appleSignInErrorMessage(error: unknown): string {
  * identityToken is what will later go as `Token` with `type: 'apple'`.
  */
 export async function performAppleSignIn(): Promise<AppleSignInPayload> {
+  const generation = ++appleSignInGeneration;
   if (Platform.OS !== 'ios') {
     throw new Error('Apple Sign-In is only available on iOS');
   }
@@ -141,14 +164,22 @@ export async function performAppleSignIn(): Promise<AppleSignInPayload> {
   // A freshly added account can take a few seconds before iOS will issue credentials for it.
   let response;
   for (let attempt = 0; ; attempt += 1) {
+    throwIfAppleSignInSuperseded(generation);
     try {
       response = await requestCredential();
+      throwIfAppleSignInSuperseded(generation);
       break;
     } catch (error) {
+      if (isAppleSignInSuperseded(error)) throw error;
       if (!isRetryableAppleError(error) || attempt >= APPLE_RETRY_DELAYS_MS.length) throw error;
       console.warn('[Apple Sign-In] attempt', attempt + 1, 'failed with', appleErrorCode(error), 'appState:', AppState.currentState);
-      const returned = await waitForAppActive(APPLE_RETURN_TIMEOUT_MS);
-      if (!returned) throw error;
+      // Only a real background (Settings / Apple ID setup) should block. `inactive` after the
+      // sheet closes is still the app on screen, and waiting here locked every later tap.
+      if (AppState.currentState === 'background') {
+        const returned = await waitForAppActive(APPLE_RETURN_TIMEOUT_MS, generation);
+        throwIfAppleSignInSuperseded(generation);
+        if (!returned) throw error;
+      }
       await new Promise<void>((resolve) => setTimeout(resolve, APPLE_RETRY_DELAYS_MS[attempt]));
     }
   }
@@ -198,6 +229,7 @@ export function buildAppleThirdPartyBody(
     client_id: APPLE_IOS_CLIENT_ID,
     platform: 'ios',
   };
+  console.log("ppppp---->",body)
   console.log('[Apple Sign-In] API body (what backend receives):', {
     type: body.type,
     client_id: body.client_id,

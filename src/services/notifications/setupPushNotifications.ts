@@ -1,4 +1,4 @@
-import { PermissionsAndroid, Platform } from 'react-native';
+import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import notifee, { AndroidImportance, EventType } from '@notifee/react-native';
 import messaging from '@react-native-firebase/messaging';
@@ -15,6 +15,25 @@ import { PUSH_CHANNEL_ID, normalizeData } from './notificationPayload';
 let pushReady: Promise<void> | null = null;
 let launchNotificationConsumed = false;
 
+const IOS_PUSH_PERMISSION = {
+  alert: true,
+  badge: true,
+  sound: true,
+};
+
+function delay(ms: number): Promise<void> {
+  return new Promise(resolve => {
+    setTimeout(resolve, ms);
+  });
+}
+
+async function clearIosBadge(): Promise<void> {
+  if (Platform.OS !== 'ios') {
+    return;
+  }
+  await notifee.setBadgeCount(0).catch(() => {});
+}
+
 async function requestPushPermission(): Promise<void> {
   if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
     await PermissionsAndroid.request(
@@ -22,20 +41,56 @@ async function requestPushPermission(): Promise<void> {
     );
   }
 
-  await notifee.requestPermission();
+  await notifee.requestPermission(
+    Platform.OS === 'ios' ? IOS_PUSH_PERMISSION : undefined,
+  );
 
   if (!isFirebaseReady()) {
     return;
   }
 
-  await messaging().requestPermission();
+  await messaging().requestPermission(
+    Platform.OS === 'ios' ? IOS_PUSH_PERMISSION : undefined,
+  );
 
   if (
     Platform.OS === 'ios' &&
     !messaging().isDeviceRegisteredForRemoteMessages
   ) {
-    await messaging().registerDeviceForRemoteMessages();
+    try {
+      await messaging().registerDeviceForRemoteMessages();
+    } catch (error) {
+      if (__DEV__) {
+        console.log('[Push] iOS remote registration failed', error);
+      }
+    }
   }
+}
+
+async function fetchFcmToken(): Promise<string | null> {
+  if (Platform.OS !== 'ios') {
+    return messaging().getToken();
+  }
+
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    try {
+      const apnsToken = await messaging().getAPNSToken();
+      if (!apnsToken) {
+        await delay(500);
+        continue;
+      }
+      return await messaging().getToken();
+    } catch (error) {
+      lastError = error;
+      await delay(500);
+    }
+  }
+
+  if (__DEV__) {
+    console.log('[Push] iOS FCM token was not ready', lastError);
+  }
+  return null;
 }
 
 async function saveFcmToken(token: string | null | undefined): Promise<void> {
@@ -68,7 +123,7 @@ async function ensurePushReady(): Promise<void> {
     return;
   }
 
-  await saveFcmToken(await messaging().getToken());
+  await saveFcmToken(await fetchFcmToken());
 }
 
 function ensurePushReadyOnce(): Promise<void> {
@@ -121,6 +176,14 @@ async function consumeLaunchNotification(): Promise<void> {
 
 export function setupPushNotifications(): () => void {
   const unsubscribers: Array<() => void> = [];
+
+  void clearIosBadge();
+  const appStateSubscription = AppState.addEventListener('change', state => {
+    if (state === 'active') {
+      void clearIosBadge();
+    }
+  });
+  unsubscribers.push(() => appStateSubscription.remove());
 
   try {
     void ensurePushReadyOnce()

@@ -60,7 +60,7 @@ import { prepareGoogleSignIn } from "../../helper/googleSignIn";
 import { googleLogin } from "../../actions/authActions";
 import { setLoading } from "../../slices/authSlice";
 import { showError } from "../../helper/logger";
-import { isAppleSignInCancelled, performAppleSignIn, buildAppleThirdPartyBody, appleSignInErrorMessage } from "../../helper/appleSignIn";
+import { isAppleSignInCancelled, isAppleSignInSuperseded, performAppleSignIn, buildAppleThirdPartyBody, appleSignInErrorMessage } from "../../helper/appleSignIn";
 
 const formatVol = (vol) => {
   const n = Number(vol);
@@ -370,20 +370,28 @@ const Welcome = () => {
     }
   };
 
+  const appleAttemptRef = useRef(0);
+
   const onApple = async () => {
-    if (appleSignInInProgress.current) return;
+    const attempt = ++appleAttemptRef.current;
+    let superseded = false;
     appleSignInInProgress.current = true;
     try {
       dispatch(setLoading(true));
       const apple = await performAppleSignIn();
+      if (attempt !== appleAttemptRef.current) return;
       const data = buildAppleThirdPartyBody(apple);
       console.log("[Welcome] Apple third-party-login payload", {
         type: data.type,
         codeLength: data.code?.length,
         tokenLength: data.Token?.length,
       });
-      dispatch(googleLogin(data));
+      await dispatch(googleLogin(data));
     } catch (error) {
+      if (attempt !== appleAttemptRef.current || isAppleSignInSuperseded(error)) {
+        superseded = true;
+        return;
+      }
       console.warn("[Welcome] Apple Sign-In Error:", error?.code, error?.message, error);
       if (isAppleSignInCancelled(error)) {
         showError("Apple Sign-In was cancelled");
@@ -391,8 +399,10 @@ const Welcome = () => {
       }
       showError(appleSignInErrorMessage(error));
     } finally {
-      appleSignInInProgress.current = false;
-      dispatch(setLoading(false));
+      if (!superseded && attempt === appleAttemptRef.current) {
+        appleSignInInProgress.current = false;
+        dispatch(setLoading(false));
+      }
     }
   };
 
