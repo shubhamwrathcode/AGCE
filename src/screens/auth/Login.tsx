@@ -5,7 +5,7 @@ import { isValidPhoneNumber } from "libphonenumber-js";
 import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
 import Recaptcha from "react-native-recaptcha-that-works";
 import type { RecaptchaRef } from "react-native-recaptcha-that-works";
-import { prepareGoogleSignIn } from "../../helper/googleSignIn";
+import { signInGoogleAccount } from "../../helper/googleSignIn";
 import { FORGOT_PASSWORD_SCREEN, REGISTER_SCREEN, WELCOME_SCREEN } from "../../navigation/routes";
 import { AppSafeAreaView, AppText, Button, ELEVEN, FIFTEEN, FOURTEEN, Input, MEDIUM, TEN, THIRD, THIRTEEN, TWELVE } from "../../shared";
 import KeyBoardAware from "../../shared/components/KeyboardAware";
@@ -141,8 +141,7 @@ const Login = (): JSX.Element => {
       console.log("Starting Google Sign-In...");
       setIsGoogleSignInInProgress(true);
       dispatch(setLoading(true));
-      await prepareGoogleSignIn();
-      const account = await GoogleSignin.signIn();
+      const account = await signInGoogleAccount();
       console.log("Native Google account:", account);
 
       // Fetch short-lived OAuth access token (Android only; iOS returns null)

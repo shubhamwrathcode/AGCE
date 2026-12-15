@@ -56,7 +56,7 @@ import { fontFamilyMedium } from "../../theme/typography";
 import WebView from "react-native-webview";
 import { CHART_WEB_BASE_URL } from "../../helper/Constants";
 import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
-import { prepareGoogleSignIn } from "../../helper/googleSignIn";
+import { signInGoogleAccount } from "../../helper/googleSignIn";
 import { googleLogin } from "../../actions/authActions";
 import { setLoading } from "../../slices/authSlice";
 import { showError } from "../../helper/logger";
@@ -325,8 +325,7 @@ const Welcome = () => {
       setIsGoogleSignInInProgress(true);
       dispatch(setLoading(true));
 
-      await prepareGoogleSignIn();
-      const account = await GoogleSignin.signIn();
+      const account = await signInGoogleAccount();
       const tokens = await GoogleSignin.getTokens();
 
       let data = {

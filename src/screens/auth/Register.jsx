@@ -48,7 +48,7 @@ import {
   GoogleSignin,
   statusCodes,
 } from "@react-native-google-signin/google-signin";
-import { prepareGoogleSignIn } from "../../helper/googleSignIn";
+import { signInGoogleAccount } from "../../helper/googleSignIn";
 
 
 /** Matches AppOperation.send(): only `api/*` skips the `v1/` prefix. */
@@ -242,8 +242,7 @@ const Register = () => {
       console.log("Starting Google Sign-In...");
       setIsGoogleSignInInProgress(true);
       dispatch(setLoading(true));
-      await prepareGoogleSignIn();
-      const account = await GoogleSignin.signIn();
+      const account = await signInGoogleAccount();
       console.log("Native Google account:", account);
 
       // Fetch short-lived OAuth access token (Android only; iOS returns null)

@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
+import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 import { GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID } from './Constants';
 
 let configured = false;
@@ -26,4 +26,27 @@ export async function prepareGoogleSignIn() {
   if (Platform.OS === 'android') {
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
   }
+}
+
+/**
+ * Android keeps the last chosen Google account and skips the account list, so
+ * "Add another account" never appears. Signing out first clears that choice and
+ * opens the picker, which includes adding an account.
+ */
+export async function signInGoogleAccount() {
+  await prepareGoogleSignIn();
+  if (Platform.OS === 'android') {
+    try {
+      await GoogleSignin.signOut();
+    } catch (e) {
+      console.warn('[Google Sign-In] signOut before account picker failed', e);
+    }
+  }
+  const account = await GoogleSignin.signIn();
+  if (account.type === 'cancelled') {
+    const error = new Error('User cancelled flow');
+    (error as Error & { code?: string }).code = statusCodes.SIGN_IN_CANCELLED;
+    throw error;
+  }
+  return account;
 }
