@@ -146,6 +146,7 @@ import TicketScreen from "../screens/supportSreen/TicketScreen";
 import { useTheme } from "../hooks/useTheme";
 import WithdrawalHistory from "../screens/wallet/WithdrawalHistory";
 import WithdrawalDetailPage from "../screens/wallet/WithdrawalDetailPage";
+import WithdrawalDeclaration from "../screens/wallet/WithdrawalDeclaration";
 import SelectCoin from "../screens/wallet/Withdrawal/SelectCoin";
 import WithdrawForm from "../screens/wallet/Withdrawal/WithdrawForm";
 import AddFavouriteScreen from '../screens/other/AddFavouriteScreen';
@@ -776,6 +777,10 @@ const MyAuthLoadingStack = () => {
       <Stack.Screen
         name={routes.WITHDRAW_DETAIL_SCREEN}
         component={WithdrawalDetailPage}
+      />
+      <Stack.Screen
+        name={routes.WITHDRAWAL_DECLARATION_SCREEN}
+        component={WithdrawalDeclaration}
       />
       <Stack.Screen
         name={routes.ADD_FAVOURITE_SCREEN}

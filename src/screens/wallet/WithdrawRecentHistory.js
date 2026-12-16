@@ -16,6 +16,7 @@ import {
 import { NO_NOTIFICATION_ICON, pasteImg, share_ic, shareIcon } from "../../helper/ImageAssets";
 import NavigationService from "../../navigation/NavigationService";
 import { WITHDRAW_DETAIL_SCREEN } from "../../navigation/routes";
+import { withdrawHistoryStatusLabel } from "../../helper/withdrawalDeclaration";
 
 
 
@@ -24,7 +25,7 @@ function withdrawStatusTone(label) {
   const t = String(label || "").toLowerCase();
   if (!t || t === "—") return "neutral";
   if (/(completed|confirmed|success|succeed|done)/i.test(t)) return "success";
-  if (/(pending|processing|confirming|in progress|queued|await|submitted)/i.test(t)) return "pending";
+  if (/(pending|processing|confirming|in progress|queued|await|submitted|provide info)/i.test(t)) return "pending";
   if (/(rejected|reject|failed|fail|cancel|canceled|error|expired)/i.test(t)) return "danger";
   return "info";
 }
@@ -82,7 +83,7 @@ const WithdrawRecentHistory = ({
   const renderItem = (item, index, isLast) => {
     const isAddress = activeTab === "address";
 
-    const status = isAddress ? item.statusLabel || item.status : (item.status === 1 ? "Completed" : "Pending");
+    const status = withdrawHistoryStatusLabel(item, isAddress);
     const tone = withdrawStatusTone(status);
 
     const currencySymbol = item?.short_name || item?.currency;

@@ -8,7 +8,9 @@ import FastImage from "react-native-fast-image";
 import { back_ic, copyIcon, externalLinkIcon, CREATE_TICKET_ICON } from "../../helper/ImageAssets";
 import moment from "moment";
 import NavigationService from "../../navigation/NavigationService";
-import { WITHDRAW_SCREEN, CREATE_TICKET_SCREEN, WALLET_WITHDRAW_SCREEN, WITHDRAW_FORM_SCREEN } from "../../navigation/routes";
+import { CREATE_TICKET_SCREEN, WITHDRAWAL_DECLARATION_SCREEN } from "../../navigation/routes";
+import { withdrawNeedsRecipientConfirm } from "../../helper/withdrawalDeclaration";
+import { buildWithdrawHistorySteps, formatWithdrawHistoryStatus, isWithdrawAwaitingAdmin } from "../../helper/withdrawHistoryMap";
 import { formatWithdrawAmountDisplay, CHAIN_FULL_NAMES, WITHDRAW_NETWORK_LABELS } from "../../helper/walletChainHelpers";
 import { showSuccess } from "../../helper/logger";
 import { useDispatch } from "react-redux";
@@ -16,11 +18,43 @@ import { useAppSelector } from "../../store/hooks";
 import { buildCoinImageUri } from "../../helper/coinIconUrl";
 import { getWithdrawActiveCoins } from "../../actions/walletActions";
 
+function withdrawStatusTone(label) {
+  const t = String(label || "").toLowerCase();
+  if (!t || t === "—") return "neutral";
+  if (/(completed|confirmed|success|succeed|done)/i.test(t)) return "success";
+  if (/(pending|processing|confirming|in progress|queued|await)/i.test(t)) return "pending";
+  if (/(rejected|reject|failed|fail|cancel|canceled|error|expired)/i.test(t)) return "danger";
+  return "info";
+}
+
+function resolveTxExplorerUrl(network, txid) {
+  const n = (network || "").toLowerCase();
+  if (n.includes("bsc") || n.includes("bep")) return `https://bscscan.com/tx/${txid}`;
+  if (n.includes("trc") || n.includes("tron")) return `https://tronscan.org/#/transaction/${txid}`;
+  return `https://etherscan.io/tx/${txid}`;
+}
+
+function resolveAddressExplorerUrl(network, address) {
+  const n = (network || "").toLowerCase();
+  if (n.includes("bsc") || n.includes("bep")) return `https://bscscan.com/address/${address}`;
+  if (n.includes("trc") || n.includes("tron")) return `https://tronscan.org/#/address/${address}`;
+  return `https://etherscan.io/address/${address}`;
+}
+
+/** On-chain hash only. Internal ids stay a reference and do not open an explorer. */
+function withdrawHistoryTxExplorerEligible(tx) {
+  const s = String(tx || "").trim();
+  if (!s || s === "—") return false;
+  if (/^0x[a-fA-F0-9]{64}$/.test(s)) return true;
+  if (/^[a-fA-F0-9]{64}$/.test(s)) return true;
+  return false;
+}
 
 export default function WithdrawalDetailPage() {
   const route = useRoute();
   const { colors: themeColors, isDark } = useTheme();
   const { item, isAddress } = route.params || {};
+  console.log("My Item here",item)
 
   const dispatch = useDispatch();
   const withdrawActiveCoins = useAppSelector((state) => state.wallet.withdrawActiveCoins);
@@ -32,22 +66,19 @@ export default function WithdrawalDetailPage() {
     }
   }, []);
 
-  const status = isAddress ? item.statusLabel || item.status : (item.status === 1 ? "Completed" : "Pending");
-
-  const withdrawStatusTone = (label) => {
-    const t = String(label || "").toLowerCase();
-    if (!t || t === "—") return "neutral";
-    if (/(completed|confirmed|success|succeed|done)/i.test(t)) return "success";
-    if (/(pending|processing|confirming|in progress|queued|await|submitted)/i.test(t)) return "pending";
-    if (/(rejected|reject|failed|fail|cancel|canceled|error|expired)/i.test(t)) return "danger";
-    return "info";
-  };
+  const needsRecipientConfirm = Boolean(isAddress) && withdrawNeedsRecipientConfirm(item);
+  const awaitingAdmin = isWithdrawAwaitingAdmin(item);
+  const statusRaw = item?.status || item?.transaction_status || item?.state || "";
+  const status = !isAddress
+    ? (item?.status === 1 ? "Completed" : "Pending")
+    : formatWithdrawHistoryStatus(statusRaw, { awaitingAdmin });
 
   const tone = withdrawStatusTone(status);
+  const stepperTone = item?.historyOutcomeTone || (tone === "success" || tone === "danger" ? tone : "pending");
   const statusColor = tone === 'success' ? '#16A34A' : tone === 'danger' ? '#DC2626' : tone === 'pending' ? '#B45309' : themeColors.text;
-  const stepAccent = tone === 'success' ? '#16A34A' : tone === 'danger' ? '#DC2626' : tone === 'pending' ? '#B45309' : '#64748B';
+  const stepAccent = stepperTone === 'success' ? '#16A34A' : stepperTone === 'danger' ? '#DC2626' : stepperTone === 'pending' ? '#B45309' : '#64748B';
 
-  const dateStr = moment(item.created_at || item.createdAt || item.updatedAt).format("M/D/YYYY, h:mm:ss A");
+  const dateStr = moment(item.created_at || item.createdAt || item.updatedAt).format("D/M/YYYY, HH:mm:ss");
 
   const currencySymbol = item?.short_name || item?.currency || item?.coin || "—";
   const amount = isAddress
@@ -64,36 +95,6 @@ export default function WithdrawalDetailPage() {
   }, [currencySymbol, withdrawCoinsList]);
 
   const coinIconUrl = buildCoinImageUri(coinObj);
-
-  const navigateToWithdrawAgain = () => {
-    if (!coinObj) return;
-
-    const params = {
-      data: coinObj,
-    };
-
-    if (isAddress) {
-      params.withdrawTo = "address";
-      params.address = recipient;
-      params.network = item.network || item.chain;
-    } else {
-      params.withdrawTo = "agce_user";
-      const rec = String(recipient || "").trim();
-      if (rec.includes("@")) {
-        params.agceRecipientTab = "email";
-        params.agceRecipientEmail = rec;
-      } else if (/^\+?\d+$/.test(rec)) {
-        params.agceRecipientTab = "phone";
-        params.agceRecipientPhone = rec;
-      } else {
-        params.agceRecipientTab = "agce";
-        params.agceRecipientId = rec;
-      }
-    }
-
-    NavigationService.navigate(WITHDRAW_FORM_SCREEN, params);
-  };
-
 
   const resolveNetworkLabel = (itm) => {
     if (!itm) return "—";
@@ -120,22 +121,32 @@ export default function WithdrawalDetailPage() {
   const txId = item.txFull || item.txDisplay || item.txid || item.txId || item.transaction_id || item.tx_id || item.tx_hash || item.transaction_hash || item.hash || item.tx || (isAddress ? "" : (item._id || item.id || ""));
 
 
-  function resolveAddressExplorerUrl(network, val) {
-    const n = (network || "").toLowerCase();
-    if (n.includes("bsc") || n.includes("bep")) return `https://bscscan.com/address/${val}`;
-    if (n.includes("trc") || n.includes("tron")) return `https://tronscan.org/#/address/${val}`;
-    return `https://etherscan.io/address/${val}`;
-  }
+  const hasAddr = Boolean(recipient && recipient !== "—");
+  const hasTx = Boolean(txId && txId !== "—");
+  const txEligible = typeof item?.txExplorerEligible === "boolean"
+    ? item.txExplorerEligible
+    : withdrawHistoryTxExplorerEligible(txId);
+  const addressUnverified = item?.addressUnverified === true || item?.address_unverified === true;
+  const networkCode = item?.network || item?.chain;
+  const addrHref = isAddress && hasAddr ? resolveAddressExplorerUrl(networkCode, recipient) : null;
+  const txHref = isAddress && hasTx && txEligible ? resolveTxExplorerUrl(networkCode, txId) : null;
 
-  function resolveTxExplorerUrl(network, val) {
-    const n = (network || "").toLowerCase();
-    if (n.includes("bsc") || n.includes("bep")) return `https://bscscan.com/tx/${val}`;
-    if (n.includes("trc") || n.includes("tron")) return `https://tronscan.org/#/transaction/${val}`;
-    return `https://etherscan.io/tx/${val}`;
-  }
-
-  const addrHref = isAddress ? resolveAddressExplorerUrl(item.network || item.chain, recipient) : null;
-  const txHref = isAddress && txId ? resolveTxExplorerUrl(item.network || item.chain, txId) : null;
+  const steps = isAddress
+    ? buildWithdrawHistorySteps({
+        created: item?.createdAt || item?.created_at || item?.time || item?.date,
+        updated: item?.updatedAt || item?.updated_at,
+        statusUpper: String(statusRaw || "").toUpperCase().replace(/-/g, "_"),
+        statusLabel: status,
+        awaitingAdmin,
+      })
+    : [
+        { title: "Withdrawal request submitted", time: dateStr, emphasized: false },
+        tone === "success"
+          ? { title: "Transfer completed", time: dateStr, emphasized: true }
+          : tone === "danger"
+            ? { title: /reject/i.test(String(item?.status || status)) ? "Withdrawal rejected" : "Withdrawal failed", time: dateStr, emphasized: true }
+            : { title: "Processing", subtitle: "You will receive an email when this withdrawal completes.", time: dateStr, emphasized: true },
+      ];
 
   const truncateMid = (s) => {
     if (!s || s === "—") return "—";
@@ -170,35 +181,63 @@ export default function WithdrawalDetailPage() {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.stepper}>
-          {/* Step 1 */}
-          <View style={styles.stepRow}>
-            <View style={styles.stepTrack}>
-              <View style={[styles.stepDot, { backgroundColor: stepAccent }]} />
-              <View style={[styles.stepLine, { backgroundColor: tone === 'success' ? stepAccent : '#C7F9E9' }]} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <AppText type={FOURTEEN} weight={MEDIUM} style={{ color: themeColors.text }}>Withdrawal request submitted</AppText>
-              <AppText type={TWELVE} weight={MEDIUM} style={{ color: themeColors.secondaryText, marginTop: 4 }}>{dateStr}</AppText>
-            </View>
-          </View>
-
-          {/* Step 2 */}
-          <View style={styles.stepRow}>
-            <View style={styles.stepTrack}>
-              <View style={[styles.stepDot, { backgroundColor: tone === 'success' ? stepAccent : '#D1D5DB' }]} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <AppText type={FOURTEEN} weight={MEDIUM} style={{ color: tone === 'success' ? themeColors.text : themeColors.secondaryText }}>Transfer completed</AppText>
-              {tone === 'success' && <AppText type={TWELVE} weight={MEDIUM} style={{ color: themeColors.secondaryText, marginTop: 4 }}>{dateStr}</AppText>}
-            </View>
-          </View>
+          {steps.map((s, i, arr) => {
+            const isLast = i === arr.length - 1;
+            const dotOn = !isLast || stepperTone === "success" || stepperTone === "danger" || needsRecipientConfirm;
+            const dotColor = isLast ? (dotOn ? stepAccent : "#D1D5DB") : "#00C087";
+            return (
+              <View key={`${item?.id || item?._id || "step"}-${i}`} style={styles.stepRow}>
+                <View style={styles.stepTrack}>
+                  <View style={[styles.stepDot, { backgroundColor: dotColor }]} />
+                  {!isLast ? (
+                    <View style={[styles.stepLine, { backgroundColor: stepperTone === "success" ? stepAccent : "#C7F9E9" }]} />
+                  ) : null}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <AppText
+                    type={FOURTEEN}
+                    weight={s.emphasized ? BOLD : MEDIUM}
+                    style={{ color: s.emphasized || !isLast ? themeColors.text : themeColors.secondaryText }}
+                  >
+                    {s.title}
+                  </AppText>
+                  {s.subtitle ? (
+                    <AppText type={TWELVE} weight={MEDIUM} style={{ color: themeColors.secondaryText, marginTop: 4 }}>
+                      {s.subtitle}
+                    </AppText>
+                  ) : null}
+                  {s.time ? (
+                    <AppText type={TWELVE} weight={MEDIUM} style={{ color: themeColors.secondaryText, marginTop: 4 }}>
+                      {s.time}
+                    </AppText>
+                  ) : null}
+                </View>
+              </View>
+            );
+          })}
         </View>
 
-        <AppText type={TWELVE} weight={MEDIUM} style={[styles.note, { color: themeColors.secondaryText }]}>
-          {tone === 'success'
-            ? "Your withdrawal has completed. You should see funds at the destination address."
-            : "Your withdrawal request is being processed. You will receive an email once it is completed."}
+        <AppText type={TWELVE} weight={MEDIUM} style={[styles.note, { color: tone === "danger" ? "#DC2626" : themeColors.secondaryText }]}>
+          {tone === "danger"
+            ? "This withdrawal did not succeed. You can try again from your wallet; if anything looks wrong, contact support with below address."
+            : tone === "success"
+              ? "Your withdrawal has completed. You should see funds at the destination address."
+              : "Please note that you will receive an email once it is completed."}
         </AppText>
+
+        {needsRecipientConfirm ? (
+          <Button
+            containerStyle={styles.confirmBtn}
+            onPress={() =>
+              NavigationService.navigate(WITHDRAWAL_DECLARATION_SCREEN, {
+                withdrawalId: item?.id || item?._id,
+                row: item,
+              })
+            }
+          >
+            Confirm recipient
+          </Button>
+        ) : null}
 
         <TouchableOpacity onPress={() => NavigationService.navigate(CREATE_TICKET_SCREEN)} style={styles.linkRow}>
           <AppText type={ELEVEN} weight={SEMI_BOLD} style={{ color: colors.orangeTheme }}>Report Scam</AppText>
@@ -207,7 +246,7 @@ export default function WithdrawalDetailPage() {
         <View style={[styles.card, { borderColor: isDark ? themeColors.border : '#EEE' }]}>
           <Row label="Status" value={<AppText type={FOURTEEN} weight={BOLD} style={{ color: statusColor }}>{status}</AppText>} />
           <Row label="Date" value={dateStr} />
-          <Row label="Source" value="Main Wallet" />
+          <Row label="Source" value={item?.source || "Main Wallet"} />
           <Row label="Coin" value={
             <View style={styles.coinRow}>
               <View style={styles.coinIcon}>
@@ -226,17 +265,36 @@ export default function WithdrawalDetailPage() {
 
           <Row
             label={isAddress ? "Address" : "Recipient"}
-            value={truncateMid(recipient)}
+            value={
+              <View style={styles.addrValue}>
+                <AppText type={FOURTEEN} weight={MEDIUM} numberOfLines={1} ellipsizeMode="middle" style={{ color: themeColors.text, flexShrink: 1 }}>
+                  {truncateMid(recipient)}
+                </AppText>
+                {addressUnverified ? (
+                  <View style={styles.unverifiedBadge}>
+                    <AppText type={TEN} weight={BOLD} style={{ color: "#B45309" }}>Unverified</AppText>
+                  </View>
+                ) : null}
+              </View>
+            }
             right={
               <>
-                <TouchableOpacity onPress={() => { Clipboard.setString(recipient); showSuccess("Copied to clipboard"); }} style={styles.iconBtn}>
+                <TouchableOpacity
+                  disabled={!hasAddr}
+                  onPress={() => { if (!hasAddr) return; Clipboard.setString(recipient); showSuccess("Address copied"); }}
+                  style={[styles.iconBtn, !hasAddr && styles.iconBtnDisabled]}
+                >
                   <FastImage source={copyIcon} style={styles.icon} resizeMode="contain" tintColor={themeColors.secondaryText} />
                 </TouchableOpacity>
-                {addrHref && (
-                  <TouchableOpacity onPress={() => Linking.openURL(addrHref)} style={styles.iconBtn}>
+                {isAddress ? (
+                  <TouchableOpacity
+                    disabled={!addrHref}
+                    onPress={() => { if (addrHref) Linking.openURL(addrHref); }}
+                    style={[styles.iconBtn, !addrHref && styles.iconBtnDisabled]}
+                  >
                     <FastImage source={externalLinkIcon} style={styles.icon} resizeMode="contain" tintColor={themeColors.secondaryText} />
                   </TouchableOpacity>
-                )}
+                ) : null}
               </>
             }
           />
@@ -245,20 +303,37 @@ export default function WithdrawalDetailPage() {
 
           <Row
             label="TxID"
-            value={truncateMid(txId)}
+            value={
+              <View style={styles.addrValue}>
+                <AppText type={FOURTEEN} weight={MEDIUM} numberOfLines={1} ellipsizeMode="middle" style={{ color: themeColors.text, flexShrink: 1 }}>
+                  {truncateMid(txId || "—")}
+                </AppText>
+                {hasTx && !txEligible ? (
+                  <View style={styles.refBadge}>
+                    <AppText type={TEN} weight={BOLD} style={{ color: themeColors.secondaryText }}>Reference</AppText>
+                  </View>
+                ) : null}
+              </View>
+            }
             right={
-              txId && txId !== "—" ? (
-                <>
-                  <TouchableOpacity onPress={() => { Clipboard.setString(txId); showSuccess("Copied to clipboard"); }} style={styles.iconBtn}>
-                    <FastImage source={copyIcon} style={styles.icon} resizeMode="contain" tintColor={themeColors.secondaryText} />
+              <>
+                <TouchableOpacity
+                  disabled={!hasTx}
+                  onPress={() => { if (!hasTx) return; Clipboard.setString(txId); showSuccess("TxID copied"); }}
+                  style={[styles.iconBtn, !hasTx && styles.iconBtnDisabled]}
+                >
+                  <FastImage source={copyIcon} style={styles.icon} resizeMode="contain" tintColor={themeColors.secondaryText} />
+                </TouchableOpacity>
+                {isAddress ? (
+                  <TouchableOpacity
+                    disabled={!txHref}
+                    onPress={() => { if (txHref) Linking.openURL(txHref); }}
+                    style={[styles.iconBtn, !txHref && styles.iconBtnDisabled]}
+                  >
+                    <FastImage source={externalLinkIcon} style={styles.icon} resizeMode="contain" tintColor={themeColors.secondaryText} />
                   </TouchableOpacity>
-                  {txHref && (
-                    <TouchableOpacity onPress={() => Linking.openURL(txHref)} style={styles.iconBtn}>
-                      <FastImage source={externalLinkIcon} style={styles.icon} resizeMode="contain" tintColor={themeColors.secondaryText} />
-                    </TouchableOpacity>
-                  )}
-                </>
-              ) : null
+                ) : null}
+              </>
             }
           />
         </View>
@@ -267,11 +342,7 @@ export default function WithdrawalDetailPage() {
           <AppText type={TWELVE} style={{ color: colors.orangeTheme }}>Need help? Chat with us</AppText>
         </TouchableOpacity>
 
-        {tone === 'success' && (
-          <Button onPress={navigateToWithdrawAgain} containerStyle={styles.withdrawAgainBtn}>
-            <AppText type={FOURTEEN} weight={BOLD} style={{ color: colors.white }}>Withdraw Again</AppText>
-          </Button>
-        )}
+        {/* Web detail hides Withdraw Again. */}
       </ScrollView>
     </AppSafeAreaView>
   );
@@ -293,6 +364,7 @@ const styles = StyleSheet.create({
   stepDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#D1D5DB' },
   stepLine: { width: 2, height: 40, backgroundColor: '#E5E7EB' },
   note: { lineHeight: 18, marginTop: 10 },
+  confirmBtn: { marginTop: 16 },
   linkRow: { paddingVertical: 8 },
   card: { marginTop: 20, borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
   row: {
@@ -314,6 +386,20 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(148, 163, 184, 0.12)',
   },
   icon: { width: 14, height: 14 },
+  iconBtnDisabled: { opacity: 0.35 },
+  addrValue: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
+  unverifiedBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    backgroundColor: "rgba(245, 158, 11, 0.16)",
+  },
+  refBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    backgroundColor: "rgba(148, 163, 184, 0.16)",
+  },
   coinRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   coinIcon: {
     width: 24,
@@ -328,11 +414,4 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   chatRow: { marginTop: 20, alignItems: 'center' },
-
-  withdrawAgainBtn: {
-    marginTop: 20,
-    borderRadius: 999,
-    height: 50,
-    backgroundColor: '#1E222D',
-  },
 });

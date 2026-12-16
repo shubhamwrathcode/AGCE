@@ -14,6 +14,10 @@ import { verifyWithdraw, getInteralWalletHistory, getWithdrawActiveCoins } from 
 import { formatWithdrawAmountDisplay, CHAIN_FULL_NAMES, WITHDRAW_NETWORK_LABELS } from "../../helper/walletChainHelpers";
 import { Clipboard } from "react-native";
 import { showSuccess } from "../../helper/logger";
+import { withdrawHistoryStatusLabel } from "../../helper/withdrawalDeclaration";
+import { computeHasMore } from "../../helper/withdrawHistoryMap";
+
+const PAGE_SIZE = 20;
 
 const WithdrawalHistory = () => {
   const { colors: themeColors, isDark } = useTheme();
@@ -25,6 +29,10 @@ const WithdrawalHistory = () => {
 
   const [activeTab, setActiveTab] = useState("address"); // "address" | "agce"
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const skipRef = useRef(0);
+  const loadingMoreRef = useRef(false);
 
   const withdrawCoinsList = useMemo(() => (Array.isArray(withdrawActiveCoins) ? withdrawActiveCoins : []), [withdrawActiveCoins]);
 
@@ -37,12 +45,33 @@ const WithdrawalHistory = () => {
     setLoading(true);
     try {
       if (activeTab === "address") {
-        await dispatch(verifyWithdraw({}));
+        const result = await dispatch(verifyWithdraw({ skip: 0, limit: PAGE_SIZE }));
+        if (result?.error) return;
+        const batch = result?.batch || [];
+        skipRef.current = batch.length;
+        setHasMore(computeHasMore({ skip: 0, batchLength: batch.length, total: result?.total ?? null, pageSize: PAGE_SIZE }));
       } else {
         await dispatch(getInteralWalletHistory(0, 50));
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadMore = async () => {
+    if (activeTab !== "address" || !hasMore || loading || loadingMoreRef.current) return;
+    const skip = skipRef.current;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    try {
+      const result = await dispatch(verifyWithdraw({ skip, limit: PAGE_SIZE }));
+      if (result?.error) return;
+      const batch = result?.batch || [];
+      skipRef.current = skip + batch.length;
+      setHasMore(computeHasMore({ skip, batchLength: batch.length, total: result?.total ?? null, pageSize: PAGE_SIZE }));
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
     }
   };
 
@@ -68,7 +97,7 @@ const WithdrawalHistory = () => {
     const t = String(label || "").toLowerCase();
     if (!t || t === "—") return "neutral";
     if (/(completed|confirmed|success|succeed|done)/i.test(t)) return "success";
-    if (/(pending|processing|confirming|in progress|queued|await|submitted)/i.test(t)) return "pending";
+    if (/(pending|processing|confirming|in progress|queued|await|submitted|provide info)/i.test(t)) return "pending";
     if (/(rejected|reject|failed|fail|cancel|canceled|error|expired)/i.test(t)) return "danger";
     return "info";
   }
@@ -81,17 +110,17 @@ const WithdrawalHistory = () => {
   }
 
   const data = activeTab === "address" ? (Array.isArray(withdrawHistory) ? withdrawHistory : []) : (Array.isArray(interalWalletHistory) ? interalWalletHistory : []);
-
+console.log("Here is the data ",data)
   const renderCard = (item, index, isLast) => {
     const isAddress = activeTab === "address";
-    const status = isAddress ? item.statusLabel || item.status : (item.status === 1 ? "Completed" : "Pending");
+    const status = withdrawHistoryStatusLabel(item, isAddress);
     const tone = withdrawStatusTone(status);
 
     const currencySymbol = item?.short_name || item?.currency || item?.coin;
     const amount = isAddress
       ? (item.amount ?? item.total_amount ?? item.net_amount ?? item.totalAmount ?? item.netAmount ?? item.quantity ?? item.net_total ?? 0)
       : (item.amount ?? item.total_amount ?? item.totalAmount ?? item.quantity ?? 0);
-    const date = moment(item.created_at || item.createdAt || item.updatedAt).format("M/D/YYYY, h:mm:ss A");
+    const date = moment(item.created_at || item.createdAt || item.updatedAt).format("D/M/YYYY, h:mm:ss A");
 
     const recipient = isAddress ? item.addressFull || item.address : (item.to_user_id || item.recipient || item.toUser || item.to_username);
     const networkLabel = isAddress ? resolveNetworkLabel(item) : "Internal Transfer";
@@ -113,7 +142,7 @@ const WithdrawalHistory = () => {
         <View style={styles.dateStatusRow}>
           <AppText weight={BOLD} type={FIFTEEN} style={{ color: themeColors.text }}>{date}</AppText>
           <View style={[styles.statusBadge, { backgroundColor: tone === 'success' ? (isDark ? 'rgba(5, 196, 107, 0.15)' : '#E9F9F1') : tone === 'pending' ? (isDark ? 'rgba(255, 195, 18, 0.15)' : '#FFF9E6') : (isDark ? 'rgba(255, 63, 52, 0.15)' : '#FEECEC') }]}>
-            <AppText type={TWELVE} weight={BOLD} style={{ color: tone === 'success' ? '#05C46B' : tone === 'pending' ? '#FFC312' : '#FF3F34' }}>{status}</AppText>
+            <AppText type={TWELVE} weight={BOLD} style={{ color: tone === 'success' ? '#05C46B' : tone === 'pending' ? '#FFC312' : '#FF3F34',textTransform:"capitalize" }}>{status}</AppText>
           </View>
         </View>
 
@@ -207,9 +236,22 @@ const WithdrawalHistory = () => {
           <ActivityIndicator size="large" color={colors.buttonBg} />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          scrollEventThrottle={200}
+          onScroll={({ nativeEvent }) => {
+            const { layoutMeasurement, contentOffset, contentSize } = nativeEvent;
+            if (layoutMeasurement.height + contentOffset.y >= contentSize.height - 120) {
+              void loadMore();
+            }
+          }}
+        >
           {data.length > 0 ? (
-            data.map((item, index) => renderCard(item, index, index === data.length - 1))
+            <>
+              {data.map((item, index) => renderCard(item, index, index === data.length - 1))}
+              {loadingMore ? <ActivityIndicator style={{ marginVertical: 16 }} color={colors.buttonBg} /> : null}
+            </>
           ) : (
             <View style={styles.center}>
               <FastImage source={isDark ? NO_NOTIFICATION_ICON : NO_NOTIFICATION_ICON_LIGHT} style={{ width: 80, height: 80 }} resizeMode="contain" />

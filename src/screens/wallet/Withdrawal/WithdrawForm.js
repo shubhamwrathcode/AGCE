@@ -26,6 +26,8 @@ import NavigationService from "../../../navigation/NavigationService";
 import AddWithdrawalAddressBasics from "../components/WithdrawAddress/AddWithdrawalAddressBasics";
 import AddWithdrawalAddressVerification from "../components/WithdrawAddress/AddWithdrawalAddressVerification";
 import WithdrawAddressBookModal from "../components/WithdrawAddress/WithdrawAddressBookModal";
+import WithdrawAwaitingApprovalSheet from "../components/WithdrawAwaitingApprovalSheet";
+import WithdrawRecipientAmountSheet from "../components/WithdrawRecipientAmountSheet";
 import { canonicalWithdrawalChainForValidateAddress, CHAIN_FULL_NAMES, formatFundAvailableFromRow, formatWithdrawAmountDisplay, getActiveWithdrawChainKeys, networkKeysFromChain, parseNum, totalSpendableFromFundRow, valueForChain, WITHDRAW_NETWORK_LABELS } from "../../../helper/walletChainHelpers";
 import { useTheme } from "../../../hooks/useTheme";
 import { useAppSelector } from "../../../store/hooks";
@@ -36,6 +38,7 @@ import { getEmailDomainSuggestions } from "../../../helper/emailDomainSuggest";
 import { buildCoinImageUri } from "../../../helper/coinIconUrl";
 import { account_restrictions, account_restrictions_light, ARROW_REVERSE, back_ic, bitcoinIcon, checkIc, down_arrow, downIcon, editIcon, email_vector, EMAIL_VERIFY, GOOGLE_VERIFY, INFO, LOCKED, PASSKEY_VERIFY, PHONE_VERIFY, printIcon, Refresh, REMOVE, right_ic, searchIcon, SECURITY_SHEIELD, upIcon, user_withdarwal } from "../../../helper/ImageAssets";
 import { showError, showSuccess } from "../../../helper/logger";
+import { failedWithdrawVerifyField, mapWithdrawError } from "../../../helper/withdrawHistoryMap";
 import { getNotificationList } from "../../../actions/homeActions";
 import { appOperation } from "../../../appOperation";
 import { CUSTOMER_TYPE } from "../../../appOperation/types";
@@ -43,7 +46,7 @@ import { AppSafeAreaView, AppText, BOLD, Button, DISCLAIMTEXT, EIGHT, EIGHTEEN, 
 import { colors, darkTheme, lightTheme } from "../../../theme/colors";
 import { countriesList } from "../../../helper/CountriesList";
 import Accordion from "react-native-collapsible/Accordion";
-import { NOTIFICATION_SCREEN, WITHDRAW_HISTORY_SCREEN, KYC_STATUS_SCREEN } from "../../../navigation/routes";
+import { NOTIFICATION_SCREEN, WITHDRAW_HISTORY_SCREEN, KYC_STATUS_SCREEN, WITHDRAWAL_SETTINGS_SCREEN } from "../../../navigation/routes";
 
 const SHEET_HEIGHT = Math.round(Dimensions.get("window").height * 0.9);
 const AGCE_COUNTRY_SHEET_HEIGHT = Math.round(Dimensions.get("window").height * 0.48);
@@ -177,6 +180,18 @@ const WithdrawForm = () => {
   const [withdrawFundPasswordVisible, setWithdrawFundPasswordVisible] = useState(false);
   const [isWithdrawVerifyCombinedOpen, setIsWithdrawVerifyCombinedOpen] = useState(false);
   const [isWithdrawSubmitLoading, setIsWithdrawSubmitLoading] = useState(false);
+  const [withdrawVerifyFieldErrors, setWithdrawVerifyFieldErrors] = useState({
+    email: "",
+    mobile: "",
+    google_authenticator: "",
+    fund_password: "",
+  });
+  const [withdrawFundPasswordError, setWithdrawFundPasswordError] = useState("");
+  const [withdrawOtpFallbackAfterPasskey, setWithdrawOtpFallbackAfterPasskey] = useState(false);
+  const [recipientSnapshot, setRecipientSnapshot] = useState(null);
+  const [openAwaitingAfterReset, setOpenAwaitingAfterReset] = useState(false);
+  const awaitingApprovalSheetRef = useRef(null);
+  const recipientAmountSheetRef = useRef(null);
 
   const [withdrawOtpSending, setWithdrawOtpSending] = useState({ email: false, mobile: false });
   const [withdrawOtpResendSec, setWithdrawOtpResendSec] = useState({ email: 0, mobile: 0 });
@@ -1444,6 +1459,127 @@ const WithdrawForm = () => {
     void reloadWithdrawal24hUsage();
   }, [reloadWithdrawal24hUsage]);
 
+  const clearWithdrawVerifyFields = () => {
+    setEmailVerifyCode("");
+    setMobileVerifyCode("");
+    setAuthAppCode("");
+    setWithdrawFundPassword("");
+    setWithdrawFundPasswordVisible(false);
+    setWithdrawFundPasswordError("");
+    setWithdrawVerifyFieldErrors({ email: "", mobile: "", google_authenticator: "", fund_password: "" });
+    setWithdrawOtpFallbackAfterPasskey(false);
+    setOtp("");
+  };
+
+  const resetAddressFormAfterSubmit = () => {
+    setWithdrawAmount("");
+    setWithdrawAmountTouched(false);
+    setWithdrawAddress("");
+    setWithdrawAddressTouched(false);
+    setWithdrawAddressValidError("");
+    setWithdrawAddressValidatedKey("");
+    setWithdrawAddressCheckDone(false);
+    setIsWithdrawAddressValidated(false);
+    setIsAddressBookModalVisible(false);
+  };
+
+  const addressChainForSubmit = () => canonicalWithdrawalChainForValidateAddress(network) || network;
+
+  const buildAddressWithdrawBody = (extra = {}) => {
+    const tokenFromMap = selectedCurrency?.token_asset_ids?.[network];
+    const tokenAssetId = tokenFromMap != null && String(tokenFromMap).trim() ? String(tokenFromMap).trim() : "";
+    const chain = addressChainForSubmit();
+    const addr = String(withdrawAddress || "").trim();
+    const amount = Number.parseFloat(String(withdrawAmount || "").replace(/,/g, ""));
+    return {
+      coinName: String(selectedCurrency?.short_name || selectedCurrency?.coin || "").toUpperCase(),
+      withdrawal_address: addr,
+      address: addr,
+      chain,
+      amount,
+      tokenAssetId: tokenAssetId || chain,
+      idempotency_key: `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
+      ...extra,
+    };
+  };
+
+  const completeAddressWithdrawal = async (res) => {
+    const fee = parseNum(valueForChain(selectedCurrency, "withdrawal_fee", network), 0);
+    const amount = Number.parseFloat(String(withdrawAmount || "").replace(/,/g, ""));
+    const receive = Number.isFinite(amount) ? amount - fee : 0;
+    const code = String(network || "").toUpperCase();
+    setRecipientSnapshot({
+      coin: String(selectedCurrency?.short_name || selectedCurrency?.coin || "").toUpperCase(),
+      address: String(withdrawAddress || "").trim(),
+      network,
+      networkLabel: CHAIN_FULL_NAMES[code] || WITHDRAW_NETWORK_LABELS[code] || code || "—",
+      amount: Number.isFinite(amount) ? amount : 0,
+      fee,
+      receive,
+    });
+    showSuccess(res?.data?.message || res?.message || "Withdrawal submitted");
+    clearWithdrawVerifyFields();
+    resetAddressFormAfterSubmit();
+    setIsWithdrawVerifyCombinedOpen(false);
+    withdrawConfirmSheetRef.current?.close();
+    await Promise.all([
+      dispatch(verifyWithdraw({ skip: 0, limit: 20 })),
+      fetchRecentAddresses(),
+      dispatch(getUserMainWallet("main")),
+      reloadWithdrawal24hUsage(),
+    ]);
+    setOpenAwaitingAfterReset(true);
+  };
+
+  const handleAddressWithdrawError = async (err) => {
+    if (err?.message === "PASSKEY_CANCELLED") {
+      setIsWithdrawVerifyCombinedOpen(true);
+      return;
+    }
+    const field = failedWithdrawVerifyField(err);
+    if (field) {
+      const message = err?.message || "";
+      setWithdrawVerifyFieldErrors({
+        email: field === "email" ? message : "",
+        mobile: field === "mobile" ? message : "",
+        google_authenticator: field === "google_authenticator" ? message : "",
+        fund_password: field === "fund_password" ? message : "",
+      });
+      if (field === "fund_password") setWithdrawFundPasswordError(message || "Invalid fund password");
+      setIsWithdrawVerifyCombinedOpen(true);
+      return;
+    }
+    if (err?.code === "NO_VERIFICATION_METHOD") {
+      showError(err?.message || mapWithdrawError(err));
+      NavigationService.navigate(WITHDRAWAL_SETTINGS_SCREEN);
+      return;
+    }
+    if (String(err?.code || "").startsWith("PASSKEY_")) {
+      setWithdrawOtpFallbackAfterPasskey(false);
+      showError(err?.message || mapWithdrawError(err));
+      const credential = await dispatch(getWithdrawalPasskeyCredential(false));
+      if (!credential) return;
+      const body = buildAddressWithdrawBody({ passkey_credential: credential });
+      try {
+        const res = await dispatch(withdrawCoin(body, { navigateBack: false }));
+        await completeAddressWithdrawal(res);
+      } catch (retryErr) {
+        showError(retryErr?.message || mapWithdrawError(retryErr));
+      }
+      return;
+    }
+    showError(err?.message || mapWithdrawError(err));
+  };
+
+  useEffect(() => {
+    if (!openAwaitingAfterReset || isWithdrawVerifyCombinedOpen) return undefined;
+    const timer = setTimeout(() => {
+      awaitingApprovalSheetRef.current?.open();
+      setOpenAwaitingAfterReset(false);
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [openAwaitingAfterReset, isWithdrawVerifyCombinedOpen]);
+
   /** Web `effectiveAvailable` + `handleWithdrawMaxClick` (useWithdrawPageController). */
   const effectiveWithdrawAvailable = useMemo(
     () => parseFloat(formatFundAvailableFromRow(mainWalletFundRow)) || 0,
@@ -1658,17 +1794,19 @@ const WithdrawForm = () => {
     withdrawConfirmSheetRef.current?.close();
 
     const isAgce = withdrawToTab === "agce_user";
-    const chainForSubmit = isAgce ? "internal" : network;
+    const chainForSubmit = isAgce ? "internal" : addressChainForSubmit();
     const tokenFromMap = isAgce ? null : selectedCurrency?.token_asset_ids?.[network];
     const tokenAssetId = tokenFromMap != null && String(tokenFromMap).trim() ? String(tokenFromMap).trim() : "";
 
-    let data = {
-      coinName: String(selectedCurrency?.short_name || selectedCurrency?.coin || "").toUpperCase(),
-      amount: withdrawAmount,
-      withdrawal_address: isAgce ? agceRecipientEmail || agceRecipientPhoneLocal || agceRecipientId : withdrawAddress,
-      chain: chainForSubmit,
-      tokenAssetId: tokenAssetId || chainForSubmit, // Web fallback
-    };
+    let data = isAgce
+      ? {
+          coinName: String(selectedCurrency?.short_name || selectedCurrency?.coin || "").toUpperCase(),
+          amount: withdrawAmount,
+          withdrawal_address: agceRecipientEmail || agceRecipientPhoneLocal || agceRecipientId,
+          chain: chainForSubmit,
+          tokenAssetId: tokenAssetId || chainForSubmit,
+        }
+      : buildAddressWithdrawBody();
 
     if (isAgce) {
       if (agceRecipientTab === "agce") data.address = agceRecipientId;
@@ -1676,11 +1814,12 @@ const WithdrawForm = () => {
     }
 
     const passkeyEnabled = withdrawSecuritySettings?.passkey_enabled === true;
-    if (passkeyEnabled) {
+    if (passkeyEnabled && !withdrawOtpFallbackAfterPasskey) {
       try {
         const credential = await dispatch(getWithdrawalPasskeyCredential(false));
         if (credential) {
-          await dispatch(withdrawCoin({ ...data, passkey_credential: credential }));
+          const res = await dispatch(withdrawCoin({ ...data, passkey_credential: credential }, { navigateBack: isAgce }));
+          if (!isAgce) await completeAddressWithdrawal(res);
         } else {
           // If user cancels or no credential found, open combined verify
           setEmailVerifyCode("");
@@ -1690,11 +1829,15 @@ const WithdrawForm = () => {
           setIsWithdrawVerifyCombinedOpen(true);
         }
       } catch (err) {
-        setEmailVerifyCode("");
-        setMobileVerifyCode("");
-        setAuthAppCode("");
-        setWithdrawFundPassword("");
-        setIsWithdrawVerifyCombinedOpen(true);
+        if (!isAgce) {
+          await handleAddressWithdrawError(err);
+        } else {
+          setEmailVerifyCode("");
+          setMobileVerifyCode("");
+          setAuthAppCode("");
+          setWithdrawFundPassword("");
+          setIsWithdrawVerifyCombinedOpen(true);
+        }
       }
     } else {
       // If passkey is not enabled, directly open the combined verification screen (same as web flow)
@@ -1714,33 +1857,39 @@ const WithdrawForm = () => {
     const tokenAssetId = tokenFromMap != null && String(tokenFromMap).trim() ? String(tokenFromMap).trim() : "";
 
     const idempotency_key = `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+    const methods = getNonPasskeyEnabledMethods();
+    const verifyFields = {};
+    if (methods.includes("email")) verifyFields.email_code = String(emailVerifyCode || "").trim();
+    if (methods.includes("mobile")) verifyFields.mobile_code = String(mobileVerifyCode || "").trim();
+    if (methods.includes("google_authenticator")) verifyFields.google_authenticator_code = String(authAppCode || "").trim();
+    if (methods.includes("fund_password")) verifyFields.fund_password = String(withdrawFundPassword || "").trim();
 
-    let data = {
-      coinName: String(selectedCurrency?.short_name || selectedCurrency?.coin || "").toUpperCase(),
-      amount: Number.parseFloat(String(withdrawAmount || "").replace(/,/g, "")),
-      withdrawal_address: isAgce ? (agceRecipientTab === "agce" ? agceRecipientId : agceRecipientEmail || agceRecipientPhoneLocal) : withdrawAddress,
-      address: isAgce ? (agceRecipientTab === "agce" ? agceRecipientId : agceRecipientEmail || agceRecipientPhoneLocal) : withdrawAddress,
-      chain: chainForSubmit,
-      tokenAssetId: tokenAssetId || chainForSubmit,
-      idempotency_key,
-    };
+    let data = isAgce
+      ? {
+          coinName: String(selectedCurrency?.short_name || selectedCurrency?.coin || "").toUpperCase(),
+          amount: Number.parseFloat(String(withdrawAmount || "").replace(/,/g, "")),
+          withdrawal_address: agceRecipientTab === "agce" ? agceRecipientId : agceRecipientEmail || agceRecipientPhoneLocal,
+          address: agceRecipientTab === "agce" ? agceRecipientId : agceRecipientEmail || agceRecipientPhoneLocal,
+          chain: chainForSubmit,
+          tokenAssetId: tokenAssetId || chainForSubmit,
+          idempotency_key,
+          ...verifyFields,
+        }
+      : buildAddressWithdrawBody(verifyFields);
 
-    if (isAgce) {
-      if (agceRecipientTab !== "agce") data.email_or_phone = agceRecipientEmail || agceRecipientPhoneLocal;
+    if (isAgce && agceRecipientTab !== "agce") {
+      data.email_or_phone = agceRecipientEmail || agceRecipientPhoneLocal;
     }
 
-    const methods = getNonPasskeyEnabledMethods();
-    if (methods.includes("email")) data.email_code = String(emailVerifyCode || "").trim();
-    if (methods.includes("mobile")) data.mobile_code = String(mobileVerifyCode || "").trim();
-    if (methods.includes("google_authenticator")) data.google_authenticator_code = String(authAppCode || "").trim();
-    if (methods.includes("fund_password")) data.fund_password = String(withdrawFundPassword || "").trim();
-
     try {
-      await dispatch(withdrawCoin(data));
-      setIsWithdrawVerifyCombinedOpen(false);
+      const res = await dispatch(withdrawCoin(data, { navigateBack: isAgce }));
+      if (isAgce) setIsWithdrawVerifyCombinedOpen(false);
+      else await completeAddressWithdrawal(res);
     } catch (err) {
-      if (err.message === "PASSKEY_CANCELLED") {
-        setIsWithdrawVerifyCombinedOpen(true);
+      if (isAgce) {
+        if (err?.message === "PASSKEY_CANCELLED") setIsWithdrawVerifyCombinedOpen(true);
+      } else {
+        await handleAddressWithdrawError(err);
       }
     } finally {
       setIsWithdrawSubmitLoading(false);
@@ -1817,7 +1966,7 @@ const WithdrawForm = () => {
     handleWithdraw();
   };
 
-  const handleWithdraw = () => {
+  const handleWithdraw = async () => {
     if (withdrawToTab !== "address" && withdrawToTab !== "agce_user") {
       showError("Unknown withdrawal method");
       return;
@@ -1862,25 +2011,35 @@ const WithdrawForm = () => {
       else if (agceRecipientTab === "agce") addr = agceRecipientId.trim();
     }
 
-    const chainForSubmit = isAgce ? "" : network;
+    const chainForSubmit = isAgce ? "" : addressChainForSubmit();
 
     const tokenFromMap = isAgce ? null : selectedCurrency?.token_asset_ids?.[network];
     const tokenAssetId = tokenFromMap != null && String(tokenFromMap).trim() ? String(tokenFromMap).trim() : "";
 
-    /** Web `submitWithdrawal` body (`withdrawService.js`): string OTP, address mirror, idempotency, optional tokenAssetId. */
-    let data = {
-      email_code: String(otp ?? "").trim(), // Web uses email_code for the email OTP
+    Keyboard.dismiss();
+    if (!isAgce) {
+      try {
+        const res = await dispatch(withdrawCoin(buildAddressWithdrawBody({ email_code: String(otp ?? "").trim() }), { navigateBack: false }));
+        await completeAddressWithdrawal(res);
+      } catch (err) {
+        await handleAddressWithdrawError(err);
+      }
+      return;
+    }
+
+    /** Internal transfer keeps email_or_phone, usdt_balance, and its current chain value. */
+    const data = {
+      email_code: String(otp ?? "").trim(),
       withdrawal_address: addr,
       address: addr,
-      amount: amtNum, // Web sends amount as a float
-      email_or_phone: emailId, // The verify-identity email
+      amount: amtNum,
+      email_or_phone: emailId,
       chain: chainForSubmit,
       coinName: selectedCurrency?.short_name,
       usdt_balance: availableBalance,
       idempotency_key,
-      tokenAssetId: tokenAssetId || chainForSubmit, // Web fallback
+      tokenAssetId: tokenAssetId || chainForSubmit,
     };
-    Keyboard.dismiss();
     dispatch(withdrawCoin(data));
   };
 
@@ -2360,7 +2519,12 @@ const WithdrawForm = () => {
                   placeholder="Enter email code"
                   keyboardType="numeric"
                   value={emailVerifyCode}
-                  onChangeText={setEmailVerifyCode}
+                  onChangeText={(value) => {
+                    setEmailVerifyCode(value);
+                    if (withdrawVerifyFieldErrors.email) {
+                      setWithdrawVerifyFieldErrors((prev) => ({ ...prev, email: "" }));
+                    }
+                  }}
                 />
                 <TouchableOpacity
                   onPress={() => sendSingleWithdrawalOtp("email")}
@@ -2372,6 +2536,9 @@ const WithdrawForm = () => {
                   </AppText>
                 </TouchableOpacity>
               </View>
+              {withdrawVerifyFieldErrors.email ? (
+                <AppText type={TWELVE} style={{ color: "#FF3F34", marginTop: 6 }}>{withdrawVerifyFieldErrors.email}</AppText>
+              ) : null}
             </View>
           )}
 
@@ -2387,7 +2554,12 @@ const WithdrawForm = () => {
                   placeholder="Enter mobile code"
                   keyboardType="numeric"
                   value={mobileVerifyCode}
-                  onChangeText={setMobileVerifyCode}
+                  onChangeText={(value) => {
+                    setMobileVerifyCode(value);
+                    if (withdrawVerifyFieldErrors.mobile) {
+                      setWithdrawVerifyFieldErrors((prev) => ({ ...prev, mobile: "" }));
+                    }
+                  }}
                 />
                 <TouchableOpacity
                   onPress={() => sendSingleWithdrawalOtp("mobile")}
@@ -2399,6 +2571,9 @@ const WithdrawForm = () => {
                   </AppText>
                 </TouchableOpacity>
               </View>
+              {withdrawVerifyFieldErrors.mobile ? (
+                <AppText type={TWELVE} style={{ color: "#FF3F34", marginTop: 6 }}>{withdrawVerifyFieldErrors.mobile}</AppText>
+              ) : null}
             </View>
           )}
 
@@ -2414,7 +2589,12 @@ const WithdrawForm = () => {
                   placeholder="Enter authenticator app code"
                   keyboardType="numeric"
                   value={authAppCode}
-                  onChangeText={setAuthAppCode}
+                  onChangeText={(value) => {
+                    setAuthAppCode(value);
+                    if (withdrawVerifyFieldErrors.google_authenticator) {
+                      setWithdrawVerifyFieldErrors((prev) => ({ ...prev, google_authenticator: "" }));
+                    }
+                  }}
                 />
                 <TouchableOpacity
                   onPress={async () => {
@@ -2427,6 +2607,9 @@ const WithdrawForm = () => {
                   <AppText type={TWELVE} weight={SEMI_BOLD} style={{ color: themeColors.text }}>Paste</AppText>
                 </TouchableOpacity>
               </View>
+              {withdrawVerifyFieldErrors.google_authenticator ? (
+                <AppText type={TWELVE} style={{ color: "#FF3F34", marginTop: 6 }}>{withdrawVerifyFieldErrors.google_authenticator}</AppText>
+              ) : null}
             </View>
           )}
 
@@ -2442,7 +2625,13 @@ const WithdrawForm = () => {
                   placeholder="Enter fund password"
                   secureTextEntry={!withdrawFundPasswordVisible}
                   value={withdrawFundPassword}
-                  onChangeText={setWithdrawFundPassword}
+                  onChangeText={(value) => {
+                    setWithdrawFundPassword(value);
+                    if (withdrawFundPasswordError || withdrawVerifyFieldErrors.fund_password) {
+                      setWithdrawFundPasswordError("");
+                      setWithdrawVerifyFieldErrors((prev) => ({ ...prev, fund_password: "" }));
+                    }
+                  }}
                 />
                 <TouchableOpacity onPress={() => setWithdrawFundPasswordVisible(!withdrawFundPasswordVisible)}>
                   <AppText type={TWELVE} weight={SEMI_BOLD} style={{ color: themeColors.secondaryText }}>
@@ -2450,6 +2639,11 @@ const WithdrawForm = () => {
                   </AppText>
                 </TouchableOpacity>
               </View>
+              {withdrawFundPasswordError || withdrawVerifyFieldErrors.fund_password ? (
+                <AppText type={TWELVE} style={{ color: "#FF3F34", marginTop: 6 }}>
+                  {withdrawFundPasswordError || withdrawVerifyFieldErrors.fund_password}
+                </AppText>
+              ) : null}
             </View>
           )}
 
@@ -3047,6 +3241,27 @@ const WithdrawForm = () => {
         </View>
       )}
 
+      <WithdrawAwaitingApprovalSheet
+        ref={awaitingApprovalSheetRef}
+        onOk={() => {
+          setTimeout(() => recipientAmountSheetRef.current?.open(), 280);
+        }}
+      />
+      <WithdrawRecipientAmountSheet
+        ref={recipientAmountSheetRef}
+        snapshot={recipientSnapshot}
+        onSaveAddress={() => {
+          recipientAmountSheetRef.current?.close();
+          setTimeout(() => {
+            handleOpenSaveAddressSheet({
+              address: recipientSnapshot?.address,
+              coin: recipientSnapshot?.coin,
+              network: recipientSnapshot?.network,
+            });
+          }, 280);
+        }}
+        onDone={() => {}}
+      />
       <WithdrawAddressBookModal
         visible={isAddressBookModalVisible}
         onClose={() => setIsAddressBookModalVisible(false)}

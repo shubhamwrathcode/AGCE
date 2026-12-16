@@ -204,10 +204,10 @@ export default function DepositHistoryDetail() {
             }
           />
           <Row label="Date" value={dateStr} />
+          <Row label="Deposit Wallet" value={row.depositWallet || "Main Wallet"} />
           <Row label="Coin" value={row.short_name || "—"} />
           <Row label="Amount" value={amountText} />
           <Row label="Network" value={networkText} />
-          <Row label="Deposit Wallet" value={row.depositWallet || "Main Wallet"} />
           <Row label="Address" value={truncateMid(address || "—")} right={<IconActions value={address} url={addressUrl} />} />
           <Row label="TxID" value={truncateMid(txid || "—")} right={<IconActions value={txid} url={txUrl} />} />
         </View>

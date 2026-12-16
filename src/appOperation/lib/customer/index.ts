@@ -170,7 +170,11 @@ export default (appOperation: AppOperation) => ({
     ),
   withdraw_currency: (data: any) =>
     appOperation.post('wallet/withdrawal-request', data, CUSTOMER_TYPE),
-  /** Web `POST /api/v1/wallet/withdrawal` (`submitWithdrawal` in withdrawService.js). */
+  /**
+   * Trader submit: `POST /api/v1/wallet/withdrawal-request`.
+   * Locks funds and waits for admin approval.
+   * `POST /api/v1/wallet/withdrawal` is a different route that auto-sends, so this client does not call it.
+   */
   withdraw_currency_v1: (data: any) =>
     appOperation.post('api/v1/wallet/withdrawal-request', data, CUSTOMER_TYPE),
   withdraw_fiat_currency: (data: any) =>
@@ -302,6 +306,21 @@ export default (appOperation: AppOperation) => ({
   submit_deposit_declaration: (depositId: string, data: any) =>
     appOperation.post(
       `wallet/deposit-declarations/${encodeURIComponent(String(depositId || '').trim())}`,
+      data,
+      CUSTOMER_TYPE,
+    ),
+  /** Web: `GET /api/v1/wallet/withdrawal-declarations/:withdrawalId` */
+  get_withdrawal_declaration: (withdrawalId: string) =>
+    appOperation.get(
+      `api/v1/wallet/withdrawal-declarations/${encodeURIComponent(String(withdrawalId || '').trim())}`,
+      undefined,
+      undefined,
+      CUSTOMER_TYPE,
+    ),
+  /** Web: `POST /api/v1/wallet/withdrawal-declarations/:withdrawalId` */
+  submit_withdrawal_declaration: (withdrawalId: string, data: any) =>
+    appOperation.post(
+      `api/v1/wallet/withdrawal-declarations/${encodeURIComponent(String(withdrawalId || '').trim())}`,
       data,
       CUSTOMER_TYPE,
     ),
