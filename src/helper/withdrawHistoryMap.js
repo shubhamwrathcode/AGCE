@@ -227,6 +227,11 @@ export function mapWithdrawHistoryRow(r, i = 0) {
   const statusUpper = statusRaw ? statusRaw.toUpperCase().replace(/-/g, "_") : "";
   const awaitingAdmin = isWithdrawAwaitingAdmin(raw);
   const statusLabel = statusRaw ? formatWithdrawHistoryStatus(statusRaw, { awaitingAdmin }) : "—";
+  const currencySource = raw.currency_id ?? raw.currencyId ?? raw.currency ?? null;
+  const currencyIdRaw =
+    currencySource && typeof currencySource === "object"
+      ? currencySource._id ?? currencySource.id ?? currencySource.currency_id ?? currencySource.currencyId ?? ""
+      : currencySource ?? "";
   const txStr = tx ? String(tx) : "";
   const trunc = (s) => {
     if (!s) return "—";
@@ -239,6 +244,8 @@ export function mapWithdrawHistoryRow(r, i = 0) {
     id: raw._id || raw.id || tx || `w-${i}`,
     statusLabel,
     awaitingAdmin,
+    canCancel: awaitingAdmin,
+    currencyId: currencyIdRaw != null && typeof currencyIdRaw !== "object" ? String(currencyIdRaw) : "",
     historyOutcomeTone: statusUpper ? withdrawHistoryOutcomeTone(statusUpper) : "pending",
     steps: buildWithdrawHistorySteps({ created, updated, statusUpper, statusLabel, awaitingAdmin }),
     networkLabel:

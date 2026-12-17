@@ -1,5 +1,5 @@
-import React, { useMemo, useEffect } from "react";
-import { View, ScrollView, StyleSheet, TouchableOpacity, Linking, Clipboard } from "react-native";
+import React, { useMemo, useEffect, useState } from "react";
+import { View, ScrollView, StyleSheet, TouchableOpacity, Linking, Clipboard, ActivityIndicator } from "react-native";
 import { useRoute } from "@react-navigation/native";
 import { AppSafeAreaView, AppText, Toolbar, SEMI_BOLD, TWELVE, TEN, FOURTEEN, BOLD, MEDIUM, THIRTEEN, ELEVEN, Button, EIGHTEEN } from "../../shared";
 import { colors } from "../../theme/colors";
@@ -8,15 +8,90 @@ import FastImage from "react-native-fast-image";
 import { back_ic, copyIcon, externalLinkIcon, CREATE_TICKET_ICON } from "../../helper/ImageAssets";
 import moment from "moment";
 import NavigationService from "../../navigation/NavigationService";
-import { CREATE_TICKET_SCREEN, WITHDRAWAL_DECLARATION_SCREEN } from "../../navigation/routes";
+import { CREATE_TICKET_SCREEN, WALLET_WITHDRAW_SCREEN, WITHDRAWAL_DECLARATION_SCREEN } from "../../navigation/routes";
 import { withdrawNeedsRecipientConfirm } from "../../helper/withdrawalDeclaration";
-import { buildWithdrawHistorySteps, formatWithdrawHistoryStatus, isWithdrawAwaitingAdmin } from "../../helper/withdrawHistoryMap";
-import { formatWithdrawAmountDisplay, CHAIN_FULL_NAMES, WITHDRAW_NETWORK_LABELS } from "../../helper/walletChainHelpers";
-import { showSuccess } from "../../helper/logger";
+import { buildWithdrawHistorySteps, extractWithdrawalHistoryList, formatWithdrawHistoryStatus, isWithdrawAwaitingAdmin } from "../../helper/withdrawHistoryMap";
+import { formatWithdrawAmountDisplay, CHAIN_FULL_NAMES, WITHDRAW_NETWORK_LABELS, getActiveWithdrawChainKeys } from "../../helper/walletChainHelpers";
+import { showError, showSuccess } from "../../helper/logger";
 import { useDispatch } from "react-redux";
 import { useAppSelector } from "../../store/hooks";
 import { buildCoinImageUri } from "../../helper/coinIconUrl";
-import { getWithdrawActiveCoins } from "../../actions/walletActions";
+import { getUserMainWallet, getWithdrawActiveCoins, verifyWithdraw } from "../../actions/walletActions";
+import { appOperation } from "../../appOperation";
+
+function resolveAgainNetwork(coin, rawNetwork, tokenAssetId) {
+  const raw = String(rawNetwork || "").trim().toUpperCase();
+  const keys = getActiveWithdrawChainKeys(coin);
+  const aliases = { BSC: "BEP20", BNB: "BEP20", ETH: "ERC20", TRX: "TRC20", BEP20: "BEP20", ERC20: "ERC20", TRC20: "TRC20" };
+  const preferred = raw && raw !== "—" ? (aliases[raw] || raw) : "";
+  if (preferred && keys.includes(preferred)) return preferred;
+  if (raw && keys.includes(raw)) return raw;
+  const token = String(tokenAssetId || "").trim().toUpperCase();
+  if (token && coin?.token_asset_ids && typeof coin.token_asset_ids === "object") {
+    const match = Object.entries(coin.token_asset_ids).find(([, value]) => String(value || "").trim().toUpperCase() === token);
+    if (match?.[0] && keys.includes(match[0])) return match[0];
+  }
+  if (!keys.length && preferred) return preferred;
+  return "";
+}
+
+function nestedId(value) {
+  if (value == null || value === "") return "";
+  if (typeof value === "object") {
+    return nestedId(value._id ?? value.id ?? value.currency_id ?? value.currencyId);
+  }
+  const text = String(value).trim();
+  if (!text || text === "[object Object]" || text.startsWith("w-")) return "";
+  return text;
+}
+
+const OBJECT_ID = /^[a-f\d]{24}$/i;
+
+function objectId(value) {
+  const id = nestedId(value);
+  return OBJECT_ID.test(id) ? id : "";
+}
+
+function cancelIdsFromRow(row) {
+  return {
+    _id: objectId(row?._id) || objectId(row?.withdrawal_id) || objectId(row?.withdrawalId) || objectId(row?.id),
+    currency_id: objectId(row?.currency_id) || objectId(row?.currencyId) || objectId(row?.currency) || objectId(row?.coin_id) || objectId(row?.coinId),
+  };
+}
+
+function sameText(a, b) {
+  const left = String(a || "").trim().toLowerCase();
+  const right = String(b || "").trim().toLowerCase();
+  return Boolean(left) && left === right;
+}
+
+function findListedWithdrawal(rows, item) {
+  const wantId = objectId(item?._id) || objectId(item?.id);
+  if (wantId) {
+    const byId = rows.find((row) => objectId(row?._id) === wantId || objectId(row?.id) === wantId);
+    if (byId) return byId;
+  }
+  const address = item?.addressFull || item?.withdrawal_address || item?.address || item?.to_address || "";
+  const amount = item?.amount ?? item?.withdrawal_amount ?? "";
+  return rows.find((row) => {
+    const rowAddress = row?.withdrawal_address || row?.address || row?.to_address || "";
+    const rowAmount = row?.amount ?? row?.withdrawal_amount ?? "";
+    return sameText(address, rowAddress) && String(amount) !== "" && String(rowAmount) === String(amount);
+  });
+}
+
+function apiErrorMessage(value, fallback) {
+  if (typeof value === "string" && value.trim() && !value.trim().startsWith("<")) return value.trim();
+  const nested = value?.data && typeof value.data === "object" ? value.data : null;
+  const message = value?.message || value?.msg || value?.error || nested?.message || nested?.msg;
+  if (Array.isArray(message)) {
+    const text = message.map((part) => (typeof part === "string" ? part : part?.message || "")).filter(Boolean).join(", ");
+    if (text) return text;
+  }
+  if (typeof message === "string" && message.trim() && !message.trim().startsWith("<")) return message.trim();
+  if (typeof value?.code === "number") return `${fallback} (${value.code})`;
+  return fallback;
+}
 
 function withdrawStatusTone(label) {
   const t = String(label || "").toLowerCase();
@@ -57,6 +132,7 @@ export default function WithdrawalDetailPage() {
   console.log("My Item here",item)
 
   const dispatch = useDispatch();
+  const [cancelBusy, setCancelBusy] = useState(false);
   const withdrawActiveCoins = useAppSelector((state) => state.wallet.withdrawActiveCoins);
   const withdrawCoinsList = useMemo(() => (Array.isArray(withdrawActiveCoins) ? withdrawActiveCoins : []), [withdrawActiveCoins]);
 
@@ -67,7 +143,7 @@ export default function WithdrawalDetailPage() {
   }, []);
 
   const needsRecipientConfirm = Boolean(isAddress) && withdrawNeedsRecipientConfirm(item);
-  const awaitingAdmin = isWithdrawAwaitingAdmin(item);
+  const awaitingAdmin = Boolean(isAddress) && isWithdrawAwaitingAdmin(item);
   const statusRaw = item?.status || item?.transaction_status || item?.state || "";
   const status = !isAddress
     ? (item?.status === 1 ? "Completed" : "Pending")
@@ -147,6 +223,72 @@ export default function WithdrawalDetailPage() {
             ? { title: /reject/i.test(String(item?.status || status)) ? "Withdrawal rejected" : "Withdrawal failed", time: dateStr, emphasized: true }
             : { title: "Processing", subtitle: "You will receive an email when this withdrawal completes.", time: dateStr, emphasized: true },
       ];
+
+  const onCancelWithdrawal = async () => {
+    if (!awaitingAdmin || cancelBusy) {
+      if (!awaitingAdmin) showError("This withdrawal can no longer be cancelled.");
+      return;
+    }
+    let body = cancelIdsFromRow(item);
+    if (!body._id || !body.currency_id) {
+      try {
+        const listed = await appOperation.customer.get_wallet_withdrawals_v1({ skip: 0, limit: 50 });
+        const match = findListedWithdrawal(extractWithdrawalHistoryList(listed), item);
+        const listedIds = cancelIdsFromRow(match);
+        body = {
+          _id: listedIds._id || body._id,
+          currency_id: listedIds.currency_id || body.currency_id,
+        };
+      } catch {
+        /* The history row ids are still used when the list call fails. */
+      }
+    }
+    if (!body._id || !body.currency_id) {
+      showError("Cannot cancel: missing withdrawal id.");
+      return;
+    }
+    setCancelBusy(true);
+    try {
+      const res = await appOperation.customer.cancel_user_withdrawal({
+        _id: body._id,
+        currency_id: body.currency_id,
+      });
+      if (res?.success) {
+        showSuccess(res?.message || "Withdrawal cancelled. Funds returned to your wallet.");
+        await dispatch(verifyWithdraw({ skip: 0, limit: 20 }));
+        dispatch(getUserMainWallet("main"));
+        NavigationService.goBack();
+        return;
+      }
+      showError(apiErrorMessage(res, "Could not cancel this withdrawal."));
+    } catch (e) {
+      showError(apiErrorMessage(e, "Could not cancel this withdrawal."));
+    } finally {
+      setCancelBusy(false);
+    }
+  };
+
+  const onWithdrawAgain = async () => {
+    const symbol = String(currencySymbol || "").trim().toUpperCase();
+    let coins = withdrawCoinsList;
+    if (!coins.length) {
+      const loaded = await dispatch(getWithdrawActiveCoins());
+      if (Array.isArray(loaded)) coins = loaded;
+    }
+    const coin = coins.find((c) => String(c.short_name || c.coin || c.currency || "").toUpperCase() === symbol);
+    const network = resolveAgainNetwork(
+      coin,
+      item?.chain || item?.network || item?.rawChain,
+      item?.tokenAssetId || item?.token_asset_id
+    );
+    NavigationService.navigate(WALLET_WITHDRAW_SCREEN, {
+      data: coin || (symbol && symbol !== "—" ? { short_name: symbol } : {}),
+      withdrawTo: "address",
+      network,
+      address: hasAddr ? String(recipient).trim() : "",
+      againAt: Date.now(),
+    });
+  };
 
   const truncateMid = (s) => {
     if (!s || s === "—") return "—";
@@ -342,7 +484,30 @@ export default function WithdrawalDetailPage() {
           <AppText type={TWELVE} style={{ color: colors.orangeTheme }}>Need help? Chat with us</AppText>
         </TouchableOpacity>
 
-        {/* Web detail hides Withdraw Again. */}
+        {awaitingAdmin ? (
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={[styles.cancelWithdrawBtn, cancelBusy && styles.cancelWithdrawBtnBusy]}
+            disabled={cancelBusy}
+            onPress={() => void onCancelWithdrawal()}
+          >
+            {cancelBusy ? (
+              <ActivityIndicator size="small" color="#C45C5C" />
+            ) : (
+              <AppText weight={SEMI_BOLD} style={styles.cancelWithdrawText}>Cancel withdrawal</AppText>
+            )}
+          </TouchableOpacity>
+        ) : null}
+
+        {isAddress ? (
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={[styles.againBtn, { backgroundColor: isDark ? "#3A3D44" : "#2D2E32" }]}
+            onPress={onWithdrawAgain}
+          >
+            <AppText weight={SEMI_BOLD} style={styles.againText}>Withdrawal Again</AppText>
+          </TouchableOpacity>
+        ) : null}
       </ScrollView>
     </AppSafeAreaView>
   );
@@ -414,4 +579,37 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   chatRow: { marginTop: 20, alignItems: 'center' },
+  cancelWithdrawBtn: {
+    alignSelf: "stretch",
+    width: "100%",
+    marginTop: 12,
+    height: 46,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "#C45C5C",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "transparent",
+  },
+  cancelWithdrawBtnBusy: { opacity: 0.6 },
+  cancelWithdrawText: {
+    color: "#C45C5C",
+    fontSize: 14,
+    letterSpacing: 0.14,
+  },
+  againBtn: {
+    alignSelf: "stretch",
+    width: "100%",
+    marginTop: 16,
+    height: 46,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#2D2E32",
+  },
+  againText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    letterSpacing: 0.14,
+  },
 });

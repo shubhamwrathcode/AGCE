@@ -146,6 +146,7 @@ const WithdrawForm = () => {
     useCallback(() => {
       dispatch(verifyWithdraw({}));
       dispatch(getInteralWalletHistory(0, 10));
+      dispatch(getUserMainWallet("main"));
 
       if (userData && Number(userData.kycVerified) !== 2) {
         setShowKycModal(true);
@@ -192,6 +193,7 @@ const WithdrawForm = () => {
   const [openAwaitingAfterReset, setOpenAwaitingAfterReset] = useState(false);
   const awaitingApprovalSheetRef = useRef(null);
   const recipientAmountSheetRef = useRef(null);
+  const sheetAfterCloseRef = useRef("");
 
   const [withdrawOtpSending, setWithdrawOtpSending] = useState({ email: false, mobile: false });
   const [withdrawOtpResendSec, setWithdrawOtpResendSec] = useState({ email: 0, mobile: 0 });
@@ -719,15 +721,17 @@ const WithdrawForm = () => {
       } else {
         setAgceRecipientId("");
       }
-      if (routeNetwork) {
+      if (routeNetwork && routeNetwork !== "Select Network") {
         setNetwork(routeNetwork);
       } else {
-        setNetwork("Select Network");
+        setNetwork("");
       }
       if (routeAddress) {
         setWithdrawAddress(routeAddress);
+        setWithdrawAddressTouched(true);
       } else {
         setWithdrawAddress("");
+        setWithdrawAddressTouched(false);
       }
 
       // Clear input amount and reset errors for a clean state
@@ -816,7 +820,7 @@ const WithdrawForm = () => {
 
   useEffect(() => {
     const keys = getActiveWithdrawChainKeys(selectedCurrency);
-    if (network && (keys.length === 0 || !keys.includes(network))) {
+    if (network && keys.length > 0 && !keys.includes(network)) {
       setNetwork("");
     }
   }, [selectedCurrency, network]);
@@ -1518,6 +1522,7 @@ const WithdrawForm = () => {
       receive,
     });
     showSuccess(res?.data?.message || res?.message || "Withdrawal submitted");
+    Keyboard.dismiss();
     clearWithdrawVerifyFields();
     resetAddressFormAfterSubmit();
     setIsWithdrawVerifyCombinedOpen(false);
@@ -1573,11 +1578,24 @@ const WithdrawForm = () => {
 
   useEffect(() => {
     if (!openAwaitingAfterReset || isWithdrawVerifyCombinedOpen) return undefined;
-    const timer = setTimeout(() => {
-      awaitingApprovalSheetRef.current?.open();
-      setOpenAwaitingAfterReset(false);
-    }, 50);
-    return () => clearTimeout(timer);
+    let opened = false;
+    let openTimer;
+    const openSheet = () => {
+      if (opened) return;
+      opened = true;
+      openTimer = setTimeout(() => {
+        awaitingApprovalSheetRef.current?.open();
+        setOpenAwaitingAfterReset(false);
+      }, Platform.OS === "ios" ? 400 : 40);
+    };
+    Keyboard.dismiss();
+    const hideSub = Keyboard.addListener("keyboardDidHide", openSheet);
+    const fallback = setTimeout(openSheet, Platform.OS === "ios" ? 650 : 120);
+    return () => {
+      hideSub.remove();
+      clearTimeout(fallback);
+      clearTimeout(openTimer);
+    };
   }, [openAwaitingAfterReset, isWithdrawVerifyCombinedOpen]);
 
   /** Web `effectiveAvailable` + `handleWithdrawMaxClick` (useWithdrawPageController). */
@@ -3244,23 +3262,36 @@ const WithdrawForm = () => {
       <WithdrawAwaitingApprovalSheet
         ref={awaitingApprovalSheetRef}
         onOk={() => {
-          setTimeout(() => recipientAmountSheetRef.current?.open(), 280);
+          sheetAfterCloseRef.current = "recipient";
+          Keyboard.dismiss();
+          awaitingApprovalSheetRef.current?.close();
+        }}
+        onClosed={() => {
+          if (sheetAfterCloseRef.current !== "recipient") return;
+          sheetAfterCloseRef.current = "";
+          setTimeout(() => recipientAmountSheetRef.current?.open(), Platform.OS === "ios" ? 450 : 40);
         }}
       />
       <WithdrawRecipientAmountSheet
         ref={recipientAmountSheetRef}
         snapshot={recipientSnapshot}
         onSaveAddress={() => {
+          sheetAfterCloseRef.current = "save-address";
+          Keyboard.dismiss();
           recipientAmountSheetRef.current?.close();
+        }}
+        onClosed={() => {
+          if (sheetAfterCloseRef.current !== "save-address") return;
+          sheetAfterCloseRef.current = "";
           setTimeout(() => {
             handleOpenSaveAddressSheet({
               address: recipientSnapshot?.address,
               coin: recipientSnapshot?.coin,
               network: recipientSnapshot?.network,
             });
-          }, 280);
+          }, Platform.OS === "ios" ? 450 : 40);
         }}
-        onDone={() => {}}
+        onDone={() => recipientAmountSheetRef.current?.close()}
       />
       <WithdrawAddressBookModal
         visible={isAddressBookModalVisible}

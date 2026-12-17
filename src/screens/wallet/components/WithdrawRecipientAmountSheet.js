@@ -1,5 +1,5 @@
 import React, { forwardRef } from "react";
-import { View, StyleSheet, TouchableOpacity } from "react-native";
+import { Platform, View, StyleSheet, TouchableOpacity } from "react-native";
 import RBSheet from "react-native-raw-bottom-sheet";
 import { AppText, Button, EIGHTEEN, FOURTEEN, MEDIUM, SEMI_BOLD, TWELVE } from "../../../common";
 import { useTheme } from "../../../hooks/useTheme";
@@ -18,7 +18,7 @@ function money(n, coin) {
 }
 
 const WithdrawRecipientAmountSheet = forwardRef(function WithdrawRecipientAmountSheet(
-  { snapshot, onDone, onSaveAddress },
+  { snapshot, onDone, onSaveAddress, onClosed },
   ref
 ) {
   const { colors: themeColors, isDark } = useTheme();
@@ -46,7 +46,8 @@ const WithdrawRecipientAmountSheet = forwardRef(function WithdrawRecipientAmount
       closeOnDragDown
       closeOnPressMask={false}
       height={460}
-      customModalProps={{ statusBarTranslucent: true }}
+      onClose={onClosed}
+      customModalProps={Platform.OS === "android" ? { statusBarTranslucent: true } : undefined}
       customStyles={{
         container: {
           backgroundColor: themeColors.background,
@@ -89,8 +90,8 @@ const WithdrawRecipientAmountSheet = forwardRef(function WithdrawRecipientAmount
       <Button
         containerStyle={{ marginTop: 20 }}
         onPress={() => {
-          ref?.current?.close?.();
           onDone?.();
+          ref?.current?.close?.();
         }}
       >
         Done

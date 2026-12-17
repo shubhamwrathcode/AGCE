@@ -283,8 +283,10 @@ export const getWithdrawActiveCoins = (_id?: any) => async (dispatch: AppDispatc
     }
 
     dispatch(setWithdrawActiveCoins(list.length ? list : []));
+    return list;
   } catch (e) {
     logger(e);
+    return [];
   } finally {
     dispatch(setLoading(false));
   }

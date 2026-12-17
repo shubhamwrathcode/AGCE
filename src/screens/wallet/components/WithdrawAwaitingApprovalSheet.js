@@ -1,10 +1,10 @@
 import React, { forwardRef } from "react";
-import { View, StyleSheet } from "react-native";
+import { Platform, View, StyleSheet } from "react-native";
 import RBSheet from "react-native-raw-bottom-sheet";
 import { AppText, Button, EIGHTEEN, FOURTEEN, SEMI_BOLD } from "../../../common";
 import { useTheme } from "../../../hooks/useTheme";
 
-const WithdrawAwaitingApprovalSheet = forwardRef(function WithdrawAwaitingApprovalSheet({ onOk }, ref) {
+const WithdrawAwaitingApprovalSheet = forwardRef(function WithdrawAwaitingApprovalSheet({ onOk, onClosed }, ref) {
   const { colors: themeColors, isDark } = useTheme();
 
   return (
@@ -13,7 +13,8 @@ const WithdrawAwaitingApprovalSheet = forwardRef(function WithdrawAwaitingApprov
       closeOnDragDown
       closeOnPressMask
       height={340}
-      customModalProps={{ statusBarTranslucent: true }}
+      onClose={onClosed}
+      customModalProps={Platform.OS === "android" ? { statusBarTranslucent: true } : undefined}
       customStyles={{
         container: {
           backgroundColor: themeColors.background,
@@ -34,10 +35,7 @@ const WithdrawAwaitingApprovalSheet = forwardRef(function WithdrawAwaitingApprov
         </AppText>
         <Button
           containerStyle={styles.ok}
-          onPress={() => {
-            ref?.current?.close?.();
-            onOk?.();
-          }}
+          onPress={() => onOk?.()}
         >
           OK
         </Button>

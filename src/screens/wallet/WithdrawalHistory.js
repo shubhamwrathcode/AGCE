@@ -128,7 +128,8 @@ console.log("Here is the data ",data)
 
     return (
       <TouchableOpacity
-        key={item.id || index}
+      key={`${item.id ?? "row"}-${index}`}
+        // key={item.id || index}
         activeOpacity={0.9}
         onPress={() => NavigationService.navigate(WITHDRAW_DETAIL_SCREEN, { item, isAddress })}
         style={[

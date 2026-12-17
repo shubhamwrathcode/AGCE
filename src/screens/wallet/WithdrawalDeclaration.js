@@ -645,6 +645,7 @@ export default function WithdrawalDeclaration() {
                     containerStyle={styles.nextBtn}
                     disabled={!canAdvance}
                     onPress={() => {
+                      Keyboard.dismiss();
                       setFormError("");
                       setStep((current) => current + 1);
                     }}
@@ -652,7 +653,7 @@ export default function WithdrawalDeclaration() {
                     Next
                   </Button>
                 ) : (
-                  <Button containerStyle={styles.nextBtn} disabled={!canAdvance || submitting} loading={submitting} onPress={() => void onSubmit()}>
+                  <Button containerStyle={styles.nextBtn} disabled={!canAdvance || submitting} loading={submitting} onPress={() => { Keyboard.dismiss(); void onSubmit(); }}>
                     {retryCredit ? "Try again" : "Submit"}
                   </Button>
                 )}

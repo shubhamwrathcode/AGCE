@@ -96,7 +96,8 @@ const WithdrawRecentHistory = ({
 
     return (
       <TouchableOpacity
-        key={item.id || index}
+        // key={item.id || index}
+        key={`${item.id ?? "row"}-${index}`}
         activeOpacity={0.9}
         onPress={() => NavigationService.navigate(WITHDRAW_DETAIL_SCREEN, { item, isAddress })}
         style={[styles.historyItem, !isLast && { borderBottomWidth: 1, borderBottomColor: lightTheme.input, paddingBottom: 20, }]}
