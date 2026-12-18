@@ -3,7 +3,7 @@ import { View, TextInput, TouchableOpacity, ScrollView } from "react-native";
 import { AppText, FOURTEEN, TWELVE, MEDIUM, SIXTEEN, SEMI_BOLD, THIRTEEN, BOLD, TEN, ELEVEN, Input, FIFTEEN } from "../../../../shared";
 import { colors, darkTheme, lightTheme } from "../../../../theme/colors";
 import FastImage from "react-native-fast-image";
-import { EMAIL, FINGERPRINT, KEY_ICON, PHONE, security_vector2 } from "../../../../helper/ImageAssets";
+import { EMAIL, FINGERPRINT, KEY_ICON, PHONE, security_vector2, security_vector_light2 } from "../../../../helper/ImageAssets";
 import { buildCoinImageUri } from "../../../../helper/coinIconUrl";
 
 const AddWithdrawalAddressBasics = ({
@@ -67,6 +67,17 @@ const AddWithdrawalAddressBasics = ({
   saveAddrDeclarationAccepted,
   setSaveAddrDeclarationAccepted,
   ADDRESS_BOOK_DECLARATION_TEXT,
+  saveAddrMetamaskEnabled,
+  saveAddrDeclFullName,
+  setSaveAddrDeclFullName,
+  saveAddrDeclIsMine,
+  setSaveAddrDeclIsMine,
+  saveAddrDeclAddress,
+  setSaveAddrDeclAddress,
+  saveAddrDeclPin,
+  setSaveAddrDeclPin,
+  saveAddrDeclWalletName,
+  setSaveAddrDeclWalletName,
   upIcon,
   downIcon,
   checkIc,
@@ -76,7 +87,7 @@ const AddWithdrawalAddressBasics = ({
   GOOGLE_VERIFY,
   PASSKEY_VERIFY,
 }) => {
-  if (saveAddrStep !== "form" && saveAddrStep !== "owner" && saveAddrStep !== "other_identity" && saveAddrStep !== "wallet_type" && saveAddrStep !== "proof_select" && saveAddrStep !== "exchange" && saveAddrStep !== "verify_method") return null;
+  if (saveAddrStep !== "form" && saveAddrStep !== "owner" && saveAddrStep !== "other_identity" && saveAddrStep !== "wallet_type" && saveAddrStep !== "proof_select" && saveAddrStep !== "self_declaration" && saveAddrStep !== "exchange" && saveAddrStep !== "verify_method") return null;
 
   // Web parity: compute display name from the actual networks list
   const saveAddrNetworkDisplay = (() => {
@@ -373,7 +384,7 @@ const AddWithdrawalAddressBasics = ({
           </AppText>
 
           {[
-            { id: "SELF", label: "Myself" },
+            { id: "SELF", label: "It's mine" },
             { id: "OTHER", label: "Someone else" }
           ].map((o) => {
             const isSelected = saveAddrOwnership === o.id;
@@ -536,38 +547,45 @@ const AddWithdrawalAddressBasics = ({
 
       {saveAddrStep === "wallet_type" && (
         <View>
-          <AppText type={FOURTEEN} style={{ color: themeColors.secondaryText, marginBottom: 24, lineHeight: 20 }}>
-            Choose whether this withdrawal address is controlled in your own wallet or by an exchange / virtual asset service provider.
+          <AppText type={FOURTEEN} style={{ color: isDark ? "#D5D5D5" : "#64748B", marginBottom: 16, lineHeight: 22 }}>
+            {saveAddrOwnership === "OTHER"
+              ? "Indicate whether the beneficiary holds this cryptocurrency in their own custody or via a service provider platform."
+              : "Choose whether this withdrawal address is controlled in your own wallet or by an exchange / virtual asset service provider."}
           </AppText>
 
-          <AppText type={FOURTEEN} weight={SEMI_BOLD} style={{ color: themeColors.text, marginBottom: 16 }}>
+          <AppText weight={SEMI_BOLD} style={{ color: isDark ? "#F5F5F5" : "#0F172A", fontSize: 15, marginBottom: 10 }}>
             Address type
           </AppText>
 
           {[
-            { id: "SELF_HOSTED", label: "The address owner's self-hosted wallet" },
-            { id: "EXCHANGE", label: "A wallet hosted by a Virtual Asset Service Provider / Exchange" }
+            {
+              id: "SELF_HOSTED",
+              label: saveAddrOwnership === "OTHER" ? "Their self-hosted wallet" : "The address owner's self-hosted wallet",
+            },
+            { id: "EXCHANGE", label: "A wallet hosted by a Virtual Asset Service Provider / Exchange" },
           ].map((w) => {
             const isSelected = saveAddrWalletType === w.id;
             return (
               <TouchableOpacity
                 key={w.id}
                 onPress={() => setSaveAddrWalletType(w.id)}
-                style={{ flexDirection: "row", alignItems: "center", marginBottom: 16 }}
+                style={{ flexDirection: "row", alignItems: "flex-start", marginBottom: 14 }}
               >
                 <View style={{
-                  width: 20,
-                  height: 20,
+                  width: 22,
+                  height: 22,
                   borderRadius: 11,
-                  borderWidth: isSelected ? 2 : 1,
-                  borderColor: isSelected ? (isDark ? "#FFF" : colors.black) : themeColors.secondaryText,
+                  borderWidth: 2,
+                  borderColor: isSelected ? "#D1AA67" : (isDark ? "#CBD5E16E" : "#CBD5E1"),
+                  backgroundColor: isDark ? "#FFFFFF0F" : "#FFFFFF",
                   justifyContent: "center",
                   alignItems: "center",
-                  marginRight: 12
+                  marginRight: 12,
+                  marginTop: 1,
                 }}>
-                  {isSelected && <View style={{ width: 10, height: 10, borderRadius: 10, backgroundColor: isDark ? "#FFF" : colors.black }} />}
+                  {isSelected && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: "#D1AA67" }} />}
                 </View>
-                <AppText type={FOURTEEN} weight={MEDIUM} style={{ color: themeColors.text }}>{w.label}</AppText>
+                <AppText type={FOURTEEN} weight={MEDIUM} style={{ color: isDark ? "#EBEBEB" : "#0F172A", flex: 1, lineHeight: 20 }}>{w.label}</AppText>
               </TouchableOpacity>
             );
           })}
@@ -585,15 +603,19 @@ const AddWithdrawalAddressBasics = ({
           </AppText>
 
           {[
-            { id: "satoshi", label: "Satoshi test" },
-            { id: "metamask", label: "MetaMask signature" }
+            { id: "satoshi", label: "Satoshi test", disabled: false },
+            { id: "metamask", label: "MetaMask signature", disabled: !saveAddrMetamaskEnabled },
+            { id: "self_declaration", label: "Self declaration", disabled: false }
           ].map((p) => {
             const isSelected = saveAddrProofMethod === p.id;
             return (
               <TouchableOpacity
                 key={p.id}
-                onPress={() => setSaveAddrProofMethod(p.id)}
-                style={{ flexDirection: "row", alignItems: "center", marginBottom: 16 }}
+                disabled={p.disabled}
+                onPress={() => {
+                  if (!p.disabled) setSaveAddrProofMethod(p.id);
+                }}
+                style={{ flexDirection: "row", alignItems: "center", marginBottom: 16, opacity: p.disabled ? 0.4 : 1 }}
               >
                 <View style={{
                   width: 20,
@@ -607,10 +629,130 @@ const AddWithdrawalAddressBasics = ({
                 }}>
                   {isSelected && <View style={{ width: 10, height: 10, borderRadius: 10, backgroundColor: isDark ? "#FFF" : colors.black }} />}
                 </View>
-                <AppText type={FOURTEEN} weight={MEDIUM} style={{ color: themeColors.text }}>{p.label}</AppText>
+                <AppText type={FOURTEEN} weight={MEDIUM} style={{ color: themeColors.text, flex: 1 }}>{p.label}</AppText>
               </TouchableOpacity>
             );
           })}
+          {!saveAddrMetamaskEnabled ? (
+            <AppText type={TWELVE} style={{ color: themeColors.secondaryText, lineHeight: 18 }}>
+              MetaMask is only available on EVM networks (e.g. BEP20, ERC20).
+            </AppText>
+          ) : null}
+        </View>
+      )}
+
+      {saveAddrStep === "self_declaration" && (
+        <View>
+          <AppText type={FOURTEEN} style={{ color: themeColors.secondaryText, marginBottom: 16, lineHeight: 20 }}>
+            Confirm that this self-hosted withdrawal address belongs to you.
+          </AppText>
+
+          <View style={{ marginBottom: 16 }}>
+            <AppText type={FOURTEEN} weight={SEMI_BOLD} style={{ color: themeColors.text, marginBottom: 8 }}>Full name</AppText>
+            <View style={{
+              backgroundColor: isDark ? darkTheme.darkThemeInputColor : "#EDEDEE",
+              borderRadius: 9,
+              paddingHorizontal: 16,
+              height: 48,
+              justifyContent: "center",
+            }}>
+              <TextInput
+                placeholder="Enter full name"
+                placeholderTextColor="#84888C"
+                selectionColor={themeColors.text + "40"}
+                cursorColor={themeColors.text}
+                style={{ color: themeColors.text, fontSize: 14, padding: 0 }}
+                value={saveAddrDeclFullName}
+                onChangeText={setSaveAddrDeclFullName}
+              />
+            </View>
+          </View>
+
+          <TouchableOpacity
+            onPress={() => setSaveAddrDeclIsMine(!saveAddrDeclIsMine)}
+            activeOpacity={0.8}
+            style={{ flexDirection: "row", alignItems: "center", marginBottom: 16 }}
+          >
+            <View style={{
+              width: 18,
+              height: 18,
+              borderRadius: 4,
+              borderWidth: 1.5,
+              borderColor: isDark ? (saveAddrDeclIsMine ? "#FFF" : "#6B7280") : (saveAddrDeclIsMine ? "#000" : "#9CA3AF"),
+              backgroundColor: saveAddrDeclIsMine ? (isDark ? "#FFF" : "#000") : "transparent",
+              justifyContent: "center",
+              alignItems: "center",
+              marginRight: 10,
+            }}>
+              {saveAddrDeclIsMine && <FastImage source={checkIc} style={{ width: 11, height: 11 }} tintColor={isDark ? "#000" : "#FFF"} />}
+            </View>
+            <AppText type={FOURTEEN} style={{ color: themeColors.text }}>This withdrawal address is mine</AppText>
+          </TouchableOpacity>
+
+          <View style={{ marginBottom: 16 }}>
+            <AppText type={FOURTEEN} weight={SEMI_BOLD} style={{ color: themeColors.text, marginBottom: 8 }}>Full address</AppText>
+            <View style={{
+              backgroundColor: isDark ? darkTheme.darkThemeInputColor : "#EDEDEE",
+              borderRadius: 9,
+              paddingHorizontal: 16,
+              minHeight: 88,
+              paddingTop: 12,
+            }}>
+              <TextInput
+                placeholder="Enter your residential or office address"
+                placeholderTextColor="#84888C"
+                selectionColor={themeColors.text + "40"}
+                cursorColor={themeColors.text}
+                style={{ color: themeColors.text, fontSize: 14, padding: 0, minHeight: 64 }}
+                value={saveAddrDeclAddress}
+                onChangeText={setSaveAddrDeclAddress}
+                multiline
+                textAlignVertical="top"
+              />
+            </View>
+          </View>
+
+          <View style={{ marginBottom: 16 }}>
+            <AppText type={FOURTEEN} weight={SEMI_BOLD} style={{ color: themeColors.text, marginBottom: 8 }}>Pincode</AppText>
+            <View style={{
+              backgroundColor: isDark ? darkTheme.darkThemeInputColor : "#EDEDEE",
+              borderRadius: 9,
+              paddingHorizontal: 16,
+              height: 48,
+              justifyContent: "center",
+            }}>
+              <TextInput
+                placeholder="Enter pincode"
+                placeholderTextColor="#84888C"
+                selectionColor={themeColors.text + "40"}
+                cursorColor={themeColors.text}
+                style={{ color: themeColors.text, fontSize: 14, padding: 0 }}
+                value={saveAddrDeclPin}
+                onChangeText={setSaveAddrDeclPin}
+              />
+            </View>
+          </View>
+
+          <View style={{ marginBottom: 8 }}>
+            <AppText type={FOURTEEN} weight={SEMI_BOLD} style={{ color: themeColors.text, marginBottom: 8 }}>Which self-hosted wallet is this</AppText>
+            <View style={{
+              backgroundColor: isDark ? darkTheme.darkThemeInputColor : "#EDEDEE",
+              borderRadius: 9,
+              paddingHorizontal: 16,
+              height: 48,
+              justifyContent: "center",
+            }}>
+              <TextInput
+                placeholder="e.g. Trust Wallet, MetaMask, Ledger"
+                placeholderTextColor="#84888C"
+                selectionColor={themeColors.text + "40"}
+                cursorColor={themeColors.text}
+                style={{ color: themeColors.text, fontSize: 14, padding: 0 }}
+                value={saveAddrDeclWalletName}
+                onChangeText={setSaveAddrDeclWalletName}
+              />
+            </View>
+          </View>
         </View>
       )}
       {saveAddrStep === "exchange" && (
@@ -723,12 +865,20 @@ const AddWithdrawalAddressBasics = ({
       )}
 
       {saveAddrStep === "verify_method" && (
-        <View style={{ alignItems: "center", }}>
-          <View style={{ width: "100%", alignItems: "flex-start" }}>
-            <AppText type={THIRTEEN} style={{ color: themeColors.secondaryText, marginBottom: 24, lineHeight: 20 }}>
-              Select one option, then tap Continue. The next step is your code or passkey prompt—no second method picker.
-            </AppText>
-          </View>
+        <View style={{ alignItems: "flex-start", width: "100%" }}>
+          <FastImage
+            source={isDark ? security_vector_light2 : security_vector2}
+            style={{ width: 180, height: 130, alignSelf: "center", marginBottom: 8 }}
+            resizeMode="contain"
+          />
+          <AppText weight={SEMI_BOLD} style={{ color: themeColors.text, fontSize: 22, marginBottom: 8 }}>
+            {(saveAddrVerifyOptions || []).length > 1 ? "Choose how to verify" : "Confirm it's you"}
+          </AppText>
+          <AppText type={FOURTEEN} style={{ color: "#84888C", marginBottom: 18, lineHeight: 21 }}>
+            {(saveAddrVerifyOptions || []).length > 1
+              ? "Select one option, then tap Continue. The next step is your code or passkey prompt—no second method picker."
+              : "Your account has a single verification option for this step. Tap Continue to open the secure prompt and finish saving this withdrawal address."}
+          </AppText>
 
           {(() => {
             const methods = saveAddrVerifyOptions || [];

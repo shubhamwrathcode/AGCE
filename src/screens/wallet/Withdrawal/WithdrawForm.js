@@ -353,7 +353,12 @@ const WithdrawForm = () => {
   const [saveAddrDeclarationAccepted, setSaveAddrDeclarationAccepted] = useState(false);
   const [saveAddrExchangeSearch, setSaveAddrExchangeSearch] = useState("");
   const [saveAddrExchangeOpen, setSaveAddrExchangeOpen] = useState(false);
-  const [saveAddrProofMethod, setSaveAddrProofMethod] = useState("satoshi"); // "satoshi" | "metamask"
+  const [saveAddrProofMethod, setSaveAddrProofMethod] = useState("satoshi"); // "satoshi" | "metamask" | "self_declaration"
+  const [saveAddrDeclFullName, setSaveAddrDeclFullName] = useState("");
+  const [saveAddrDeclIsMine, setSaveAddrDeclIsMine] = useState(false);
+  const [saveAddrDeclAddress, setSaveAddrDeclAddress] = useState("");
+  const [saveAddrDeclPin, setSaveAddrDeclPin] = useState("");
+  const [saveAddrDeclWalletName, setSaveAddrDeclWalletName] = useState("");
   const [saveAddrSatoshiPolling, setSaveAddrSatoshiPolling] = useState(false);
   const [satoshiWhitelistAwaitingProof, setSatoshiWhitelistAwaitingProof] = useState(false);
   const [satoshiDepositLoading, setSatoshiDepositLoading] = useState(false);
@@ -568,11 +573,11 @@ const WithdrawForm = () => {
     }
 
     const netCode = !isAgce ? String(network).toUpperCase() : "Internal";
-    const amt = parseFloat(String(withdrawAmount || "").replace(/,/g, ""));
-    const feeNum = isAgce ? 0 : (Number.isFinite(chainWithdrawalFee) ? chainWithdrawalFee : null);
-    const receiveNum = isAgce
-      ? (Number.isFinite(amt) && amt > 0 ? amt : null)
-      : (feeNum != null && Number.isFinite(amt) && amt > 0 ? Math.max(0, amt - feeNum) : null);
+    const amt = parseFloat(String(withdrawAmount || "").replace(/,/g, "").trim());
+    const feeNum = isAgce ? 0 : (Number.isFinite(chainWithdrawalFee) ? chainWithdrawalFee : 0);
+    const receiveNum = Number.isFinite(amt) && amt > 0
+      ? Math.max(0, amt - (Number.isFinite(feeNum) ? feeNum : 0))
+      : 0;
 
     const netMax = parseNum(valueForChain(activeCoinObj, "max_withdrawal", network), NaN);
     const remaining = Number(withdraw24hUsage?.remaining);
@@ -2474,6 +2479,11 @@ const WithdrawForm = () => {
     setSaveAddrBenPin("");
     setSaveAddrBenAddress("");
     setSaveAddrProofMethod("satoshi");
+    setSaveAddrDeclFullName("");
+    setSaveAddrDeclIsMine(false);
+    setSaveAddrDeclAddress("");
+    setSaveAddrDeclPin("");
+    setSaveAddrDeclWalletName("");
     setSaveAddrExchangeSearch("");
     setSaveAddrExchangeOpen(false);
     setSaveAddrCoinOpen(false);
@@ -2487,6 +2497,66 @@ const WithdrawForm = () => {
     setSatoshiDepositLoading(false);
     setSatoshiWhitelistAwaitingProof(false);
     setSatoshiResumeMode(false);
+  };
+
+  const isSaveAddrMetaMaskChain = () => {
+    const chain = String(canonicalWithdrawalChainForValidateAddress(saveAddrNetwork) || saveAddrNetwork || "").trim().toUpperCase();
+    return ["BEP20", "ERC20", "MATIC", "POLYGON", "ARB", "ARBITRUM", "OPT", "OPTIMISM", "BASE", "LINEA", "SCROLL"].includes(chain);
+  };
+
+  const refreshSavedWithdrawalAddresses = async () => {
+    const res2 = await appOperation.customer.get_wallet_address_book();
+    if (res2?.success && res2?.data) {
+      const list = Array.isArray(res2.data) ? res2.data : (res2.data.rows || res2.data.addresses || []);
+      setAddressBookEntries(list);
+    }
+  };
+
+  const resolveSaveAddrTokenAssetId = () => {
+    const coinObj = withdrawCoinsList.find(c => String(c.short_name).toUpperCase() === String(saveAddrCoin).toUpperCase());
+    let tId = "";
+    if (coinObj?.networks) {
+      const net = coinObj.networks.find(n =>
+        String(n.code).toUpperCase() === String(saveAddrNetwork).toUpperCase() ||
+        String(n.short_name).toUpperCase() === String(saveAddrNetwork).toUpperCase()
+      );
+      if (net) tId = net.tokenAssetId || net.assetId || net.id;
+    }
+    if (!tId && coinObj?.token_asset_ids) {
+      const targetNet = String(saveAddrNetwork).toUpperCase();
+      tId = coinObj.token_asset_ids[saveAddrNetwork] || coinObj.token_asset_ids[targetNet];
+      if (!tId) {
+        const fuzzyKey = Object.keys(coinObj.token_asset_ids).find(k =>
+          k.toUpperCase().includes(targetNet) || targetNet.includes(k.toUpperCase())
+        );
+        if (fuzzyKey) tId = coinObj.token_asset_ids[fuzzyKey];
+      }
+    }
+    return tId || saveAddrNetwork;
+  };
+
+  const openSaveAddrAccountVerification = async () => {
+    setSaveAddrBusy(true);
+    try {
+      const res = await appOperation.customer.fetch_address_book_verification_options();
+      if (res?.success) {
+        const rawMethods = res?.data?.available_methods || res.data?.available_methods || [];
+        const methods = rawMethods.map(m => String(m).toLowerCase());
+        const rec = String(res?.data?.recommended || res.data?.recommended || "").toLowerCase();
+        setSaveAddrVerifyOptions(methods);
+        setSaveAddrStep("verify_method");
+        if (methods.includes("email")) setSelectedSaveAddrVerifyMethod("email");
+        else if (rec && methods.includes(rec)) setSelectedSaveAddrVerifyMethod(rec);
+        else if (methods.length > 0) setSelectedSaveAddrVerifyMethod(methods[0]);
+        setSaveAddrResendActive(false);
+      } else {
+        showError(res?.message || "Could not load verification options");
+      }
+    } catch (e) {
+      showError("Error loading verification options");
+    } finally {
+      setSaveAddrBusy(false);
+    }
   };
 
   // Timer for Address Book OTP
@@ -3032,7 +3102,7 @@ const WithdrawForm = () => {
                   placeholderTextColor={themeColors.secondaryText}
                   value={withdrawAmount}
                   onChangeText={(val) => {
-                    setWithdrawAmount(val);
+                    setWithdrawAmount(sanitizeWithdrawAmountRaw(val));
                     setWithdrawAmountTouched(true);
                   }}
                   keyboardType="numeric"
@@ -3138,9 +3208,7 @@ const WithdrawForm = () => {
               <View style={styles.wdAmtKvRow}>
                 <AppText type={THIRTEEN} style={{ color: themeColors.secondaryText }}>Receive Amount</AppText>
                 <AppText type={THIRTEEN} weight={MEDIUM} style={{ color: themeColors.text }}>
-                  {withdrawStep3Preview.receiveNum != null
-                    ? `${formatWithdrawAmountDisplay(withdrawStep3Preview.receiveNum)} ${selectedCurrency?.short_name || "—"}`
-                    : `-- ${selectedCurrency?.short_name || "—"}`}
+                  {`${formatWithdrawAmountDisplay(withdrawStep3Preview.receiveNum)} ${selectedCurrency?.short_name || "—"}`}
                 </AppText>
               </View>
               <TouchableOpacity
@@ -3841,10 +3909,12 @@ const WithdrawForm = () => {
         keyboardAvoidingViewEnabled={Platform.OS === "ios"}
         onClose={resetAddAddressForm} // Clear form on close
         height={
-          (saveAddrStep === "owner" || saveAddrStep === "wallet_type" || saveAddrStep === "proof_select" || saveAddrStep === "otp")
+          (saveAddrStep === "owner" || saveAddrStep === "otp")
             ? 400
+            : (saveAddrStep === "wallet_type" || saveAddrStep === "proof_select")
+              ? 500
             : (saveAddrStep === "verify_method")
-              ? 460
+              ? 620
               : (saveAddrStep === "exchange")
                 ? 560
                 : Math.round(Dimensions.get("window").height * 0.88)
@@ -3877,7 +3947,9 @@ const WithdrawForm = () => {
                     ? (selectedSaveAddrVerifyMethod === "email" ? "Verify your email" : selectedSaveAddrVerifyMethod === "mobile" ? "Verify your phone" : "Verify your identity")
                     : (saveAddrStep === "satoshi" || saveAddrStep === "metamask")
                       ? "Verify withdrawal address"
-                      : "Address confirmation"}
+                      : (saveAddrStep === "self_declaration")
+                        ? "Self declaration"
+                        : "Address confirmation"}
             </AppText>
           </View>
 
@@ -3952,6 +4024,17 @@ const WithdrawForm = () => {
               saveAddrDeclarationAccepted={saveAddrDeclarationAccepted}
               setSaveAddrDeclarationAccepted={setSaveAddrDeclarationAccepted}
               ADDRESS_BOOK_DECLARATION_TEXT={ADDRESS_BOOK_DECLARATION_TEXT}
+              saveAddrMetamaskEnabled={isSaveAddrMetaMaskChain()}
+              saveAddrDeclFullName={saveAddrDeclFullName}
+              setSaveAddrDeclFullName={setSaveAddrDeclFullName}
+              saveAddrDeclIsMine={saveAddrDeclIsMine}
+              setSaveAddrDeclIsMine={setSaveAddrDeclIsMine}
+              saveAddrDeclAddress={saveAddrDeclAddress}
+              setSaveAddrDeclAddress={setSaveAddrDeclAddress}
+              saveAddrDeclPin={saveAddrDeclPin}
+              setSaveAddrDeclPin={setSaveAddrDeclPin}
+              saveAddrDeclWalletName={saveAddrDeclWalletName}
+              setSaveAddrDeclWalletName={setSaveAddrDeclWalletName}
               upIcon={upIcon}
               downIcon={downIcon}
               checkIc={checkIc}
@@ -4076,8 +4159,11 @@ const WithdrawForm = () => {
                     setSaveAddrStep("wallet_type");
                   } else if (saveAddrStep === "proof_select") {
                     setSaveAddrStep("wallet_type");
+                  } else if (saveAddrStep === "self_declaration") {
+                    setSaveAddrStep("proof_select");
                   } else if (saveAddrStep === "verify_method") {
-                    if (saveAddrWalletType === "EXCHANGE") setSaveAddrStep("exchange");
+                    if (saveAddrProofMethod === "self_declaration") setSaveAddrStep("self_declaration");
+                    else if (saveAddrWalletType === "EXCHANGE") setSaveAddrStep("exchange");
                     else {
                       if (saveAddrOwnership === "SELF") setSaveAddrStep("proof_select");
                       else setSaveAddrStep("wallet_type");
@@ -4101,7 +4187,8 @@ const WithdrawForm = () => {
                   )) ||
                   (saveAddrStep === "owner" && !saveAddrOwnership) ||
                   (saveAddrStep === "wallet_type" && !saveAddrWalletType) ||
-                  (saveAddrStep === "proof_select" && !saveAddrProofMethod) ||
+                  (saveAddrStep === "proof_select" && (!saveAddrProofMethod || (saveAddrProofMethod === "metamask" && !isSaveAddrMetaMaskChain()))) ||
+                  (saveAddrStep === "self_declaration" && (!saveAddrDeclFullName.trim() || !saveAddrDeclIsMine || !saveAddrDeclAddress.trim() || !saveAddrDeclPin.trim() || !saveAddrDeclWalletName.trim())) ||
                   (saveAddrStep === "other_identity" && (!saveAddrBenFullName || !saveAddrBenPan || !saveAddrBenCountry || !saveAddrBenPin || !saveAddrBenAddress)) ||
                   (saveAddrStep === "exchange" && (!saveAddrExchange || (saveAddrExchange === ADDRESS_BOOK_EXCHANGE_OTHER && !saveAddrExchangeManual.trim()) || !saveAddrDeclarationAccepted)) ||
                   (saveAddrStep === "verify_method" && !selectedSaveAddrVerifyMethod) ||
@@ -4109,7 +4196,7 @@ const WithdrawForm = () => {
                 );
 
                 let buttonText = "Next";
-                if (saveAddrStep === "verify_method" || saveAddrStep === "proof_select" || saveAddrStep === "other_identity") buttonText = "Continue";
+                if (saveAddrStep === "verify_method" || saveAddrStep === "proof_select" || saveAddrStep === "other_identity" || saveAddrStep === "self_declaration") buttonText = "Continue";
                 else if (saveAddrStep === "otp") buttonText = "Verify";
 
                 const nextBtnBg = isDark
@@ -4153,97 +4240,38 @@ const WithdrawForm = () => {
                       if (saveAddrStep === "wallet_type") {
                         if (saveAddrWalletType === "EXCHANGE") {
                           setSaveAddrStep("exchange");
+                        } else if (saveAddrOwnership === "SELF") {
+                          setSaveAddrStep("proof_select");
                         } else {
-                          if (saveAddrOwnership === "SELF") setSaveAddrStep("proof_select");
-                          else {
-                            // For OTHER, self-hosted goes directly to verify_account in web?
-                            // Actually, web goes to VERIFY_ACCOUNT.
-                            setSaveAddrBusy(true);
-                            try {
-                              const res = await appOperation.customer.fetch_address_book_verification_options();
-                              if (res?.success) {
-                                const rawMethods = res?.data?.available_methods || [];
-                                const methods = rawMethods.map(m => String(m).toLowerCase());
-                                const rec = String(res?.data?.recommended || "").toLowerCase();
-
-                                setSaveAddrVerifyOptions(methods);
-                                setSaveAddrStep("verify_method");
-                                if (methods.includes("email")) {
-                                  setSelectedSaveAddrVerifyMethod("email");
-                                } else if (rec && methods.includes(rec)) {
-                                  setSelectedSaveAddrVerifyMethod(rec);
-                                } else if (methods.length > 0) {
-                                  setSelectedSaveAddrVerifyMethod(methods[0]);
-                                }
-                                setSaveAddrResendActive(false);
-                              } else {
-                                showError(res?.message || "Could not load verification options");
-                              }
-                            } catch (e) {
-                              showError("Error loading verification options");
-                            } finally {
-                              setSaveAddrBusy(false);
-                            }
-                          }
+                          await openSaveAddrAccountVerification();
                         }
                         return;
                       }
 
                       if (saveAddrStep === "proof_select") {
-                        setSaveAddrBusy(true);
-                        try {
-                          const res = await appOperation.customer.fetch_address_book_verification_options();
-                          if (res?.success) {
-                            const methods = res.data?.available_methods || [];
-                            const rec = res.data?.recommended;
-                            setSaveAddrVerifyOptions(methods);
-                            setSaveAddrStep("verify_method");
-                            if (methods.includes("email")) {
-                              setSelectedSaveAddrVerifyMethod("email");
-                            } else if (rec && methods.includes(rec)) {
-                              setSelectedSaveAddrVerifyMethod(rec);
-                            } else if (methods.length > 0) {
-                              setSelectedSaveAddrVerifyMethod(methods[0]);
-                            }
-                          } else {
-                            showError(res?.message || "Could not load verification options");
-                          }
-                        } catch (e) {
-                          showError("Error loading verification options");
-                        } finally {
-                          setSaveAddrBusy(false);
+                        if (saveAddrProofMethod === "metamask" && !isSaveAddrMetaMaskChain()) {
+                          showError("MetaMask is only available on EVM networks.");
+                          return;
                         }
+                        if (saveAddrProofMethod === "self_declaration") {
+                          setSaveAddrStep("self_declaration");
+                          return;
+                        }
+                        await openSaveAddrAccountVerification();
+                        return;
+                      }
+
+                      if (saveAddrStep === "self_declaration") {
+                        await openSaveAddrAccountVerification();
                         return;
                       }
 
                       if (saveAddrStep === "exchange") {
-                        if (!saveAddrExchange) {
+                        if (!saveAddrExchange || (saveAddrExchange === ADDRESS_BOOK_EXCHANGE_OTHER && !saveAddrExchangeManual.trim())) {
                           showError("Please select an exchange");
                           return;
                         }
-                        setSaveAddrBusy(true);
-                        try {
-                          const res = await appOperation.customer.fetch_address_book_verification_options();
-                          if (res?.success) {
-                            const methods = res.data?.available_methods || [];
-                            const rec = res.data?.recommended;
-                            setSaveAddrVerifyOptions(methods);
-                            setSaveAddrStep("verify_method");
-                            if (methods.includes("email")) {
-                              setSelectedSaveAddrVerifyMethod("email");
-                            } else if (rec && methods.includes(rec)) {
-                              setSelectedSaveAddrVerifyMethod(rec);
-                            } else if (methods.length > 0) {
-                              setSelectedSaveAddrVerifyMethod(methods[0]);
-                            }
-                          } else {
-                            showError(res?.message || "Could not load verification options");
-                          }
-                        } catch (e) {
-                          showError("Error loading verification options");
-                        } finally {
-                          setSaveAddrBusy(false);
-                        }
+                        await openSaveAddrAccountVerification();
                         return;
                       }
 
@@ -4290,7 +4318,11 @@ const WithdrawForm = () => {
                         }
                         setSaveAddrBusy(true);
                         try {
-                          const method = selectedSaveAddrVerifyMethod || (saveAddrVerifyOptions.includes("email") ? "email" : (saveAddrVerifyOptions.includes("mobile") ? "mobile" : saveAddrVerifyOptions[0])) || "email";
+                          const method = selectedSaveAddrVerifyMethod || (saveAddrVerifyOptions.includes("email") ? "email" : (saveAddrVerifyOptions.includes("mobile") ? "mobile" : saveAddrVerifyOptions[0])) || "";
+                          if (!method) {
+                            showError("verification_method is required.");
+                            return;
+                          }
                           const coinObj = withdrawCoinsList.find(c => String(c.short_name).toUpperCase() === String(saveAddrCoin).toUpperCase());
 
                           let tId = "";
@@ -4337,7 +4369,18 @@ const WithdrawForm = () => {
                               }
                             } : {}),
                             verification_method: method,
-                            method: saveAddrProofMethod || "SATOSHI",
+                            ...(saveAddrOwnership === "SELF" && saveAddrWalletType === "SELF_HOSTED" ? {
+                              method: saveAddrProofMethod === "self_declaration" ? "SELF_DECLARATION" : (saveAddrProofMethod || "SATOSHI"),
+                              ...(saveAddrProofMethod === "self_declaration" ? {
+                                self_declaration: {
+                                  full_name: saveAddrDeclFullName.trim(),
+                                  address_is_mine: !!saveAddrDeclIsMine,
+                                  full_address: saveAddrDeclAddress.trim(),
+                                  pincode: saveAddrDeclPin.trim(),
+                                  wallet_name: saveAddrDeclWalletName.trim(),
+                                }
+                              } : {}),
+                            } : {}),
                             verification_code: String(saveAddrOtp).trim(),
                             tokenAssetId: resolvedAssetId
                           };
@@ -4364,7 +4407,9 @@ const WithdrawForm = () => {
                               setSaveAddrWhitelistData(flowData);
 
                               const method = String(d.method || "").toUpperCase();
-                              if (method === "SATOSHI") {
+                              if (saveAddrProofMethod === "self_declaration" || method === "SELF_DECLARATION") {
+                                showError(d?.message || res?.message || "Address was not approved.");
+                              } else if (method === "SATOSHI") {
                                 setSaveAddrStep("satoshi");
                                 setSatoshiDepositLoading(true);
 

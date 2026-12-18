@@ -5,14 +5,12 @@ import {
   ScrollView,
   StyleSheet,
   Dimensions,
-  Platform,
   RefreshControl,
   Animated,
 } from 'react-native';
 import FastImage from 'react-native-fast-image';
 import { AppSafeAreaView, AppText, BOLD, FOURTEEN, MEDIUM, SEMI_BOLD, SIXTEEN, TEN, TWELVE } from '../../../../common';
-import { buildCoinImageUri } from '../../../../helper/coinIconUrl';
-import { back_ic, add, Refresh, REMOVE, moreOption } from '../../../../helper/ImageAssets';
+import { back_ic, editIcon } from '../../../../helper/ImageAssets';
 import { useTheme } from '../../../../hooks/useTheme';
 import { colors } from '../../../../theme/colors';
 
@@ -36,7 +34,7 @@ export default function WithdrawAddressBookModal({
   isDark
 }) {
   const { colors: themeColors } = useTheme();
-  const [activeTab, setActiveTab] = useState('saved'); // 'saved' or 'recent'
+  const [activeTab, setActiveTab] = useState('recent'); // 'recent' or 'saved'
   const slideAnim = useRef(new Animated.Value(SCREEN_WIDTH)).current;
   const [shouldRender, setShouldRender] = useState(visible);
 
@@ -65,26 +63,52 @@ export default function WithdrawAddressBookModal({
     ).trim().toUpperCase() || "—";
   }, [selectedCurrency]);
 
-  const coinIcon = useMemo(() => {
-    const uri = buildCoinImageUri(selectedCurrency);
-    if (!uri) return null;
-    return { uri };
-  }, [selectedCurrency]);
+  const shortenAddress = (value) => {
+    const str = String(value || "").trim();
+    if (!str) return "—";
+    if (str.length <= 15) return str;
+    return `${str.slice(0, 8)}…${str.slice(-6)}`;
+  };
+
+  const formatLastUsed = (value) => {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+    return date.toLocaleString("en-GB", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  const statusTone = (label) => {
+    const text = String(label || "").toLowerCase();
+    if (!text) return "neutral";
+    if (/(completed|confirmed|success|succeed|done)/i.test(text)) return "success";
+    if (/(pending|processing|confirming|queued|await|submitted|review|approval)/i.test(text)) return "pending";
+    if (/(rejected|reject|failed|fail|cancel|canceled|error|expired)/i.test(text)) return "danger";
+    return "info";
+  };
 
   const renderAddressCard = (item, isHistory = false) => {
     const addr = String(item.address || "").trim();
     const label = isHistory ? (item.coin || coinSymbol) : (item.label || "Saved");
     const network = String(item.chain || item.network || "").toUpperCase();
     const statusRaw = String(item.last_status || item.status || "").toUpperCase();
-    const isApproved = statusRaw === "APPROVED" || statusRaw === "TRUSTED" || statusRaw === "COMPLETED" || statusRaw === "SUCCESS";
-    const isPending = statusRaw.includes("PENDING") || statusRaw === "PROCESSING" || statusRaw === "WAITING";
-    const isRejected = statusRaw === "REJECTED" || statusRaw === "FAILED" || statusRaw === "EXPIRED";
-
+    const tone = statusTone(statusRaw);
     const statusLabel = statusRaw.replace(/_/g, " ");
+    const usedCount = Number(item.times_used);
+    const lastUsed = formatLastUsed(item.last_used || item.last_used_at);
+    const statusColor = tone === "info" ? "#16A34A"
+      : tone === "pending" ? "#B45309"
+        : tone === "danger" ? "#B91C1C"
+          : "#475569";
 
     return (
       <TouchableOpacity
-        key={`${addr}-${network}-${isHistory}`}
+        key={`${addr}-${network}-${label}-${isHistory}`}
         activeOpacity={0.7}
         onPress={() => {
           onSelect(item);
@@ -92,57 +116,47 @@ export default function WithdrawAddressBookModal({
         }}
         style={[
           styles.card,
-          {
-            backgroundColor: 'transparent',
-            borderColor: isDark ? "#2A2E39" : "#E5E7EB",
-          }
+          { borderColor: isDark ? "rgba(148, 163, 184, 0.35)" : "#E5E7EB" }
         ]}
       >
         <View style={styles.cardTop}>
-          <View>
-            <AppText weight={SEMI_BOLD} type={FOURTEEN} style={{ color: themeColors.text }}>
-              {label}
+          <AppText weight={SEMI_BOLD} type={FOURTEEN} style={{ color: isDark ? "#FFFFFF" : "#1E2329", flex: 1 }} numberOfLines={1}>
+            {label}
+          </AppText>
+          {!!network && (
+            <AppText weight={SEMI_BOLD} style={{ color: "#84888C", fontSize: 11, marginRight: 8 }}>
+              {network}
             </AppText>
-            <View style={styles.badgeRow}>
-              <AppText weight={MEDIUM} type={TEN} style={{ color: themeColors.secondaryText }}>
-                {network}
+          )}
+          {!!statusRaw && (
+            <View style={styles.statusBadge}>
+              <AppText weight={SEMI_BOLD} style={{ color: statusColor, fontSize: 11, letterSpacing: 0.2 }}>
+                {statusLabel}
               </AppText>
-              {!!statusRaw && (
-                <View style={[
-                  styles.statusBadge,
-                  {
-                    backgroundColor: isApproved ? (isDark ? "#1B3224" : "#E1F2E8") :
-                      isPending ? (isDark ? "#332B1B" : "#FFF8E6") :
-                        isRejected ? (isDark ? "#3D1A1A" : "#FEE2E2") :
-                          (isDark ? "#2A2E39" : "#F3F4F6")
-                  }
-                ]}>
-                  <AppText weight={SEMI_BOLD} type={TEN} style={{
-                    color: isApproved ? "#228B22" :
-                      isPending ? "#D97706" :
-                        isRejected ? "#DC2626" :
-                          themeColors.secondaryText
-                  }}>
-                    {statusLabel}
-                  </AppText>
-                </View>
-              )}
             </View>
-          </View>
-
+          )}
           {!isHistory && (
             <TouchableOpacity
               onPress={() => onDelete && onDelete(item)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               style={styles.removeBtn}
             >
-              <FastImage source={moreOption} style={{ width: 15, height: 15 }} tintColor={isDark ? colors.white : colors.black} resizeMode='contain' />
+              <AppText style={{ color: "#94A3B8", fontSize: 20, lineHeight: 20 }}>×</AppText>
             </TouchableOpacity>
           )}
         </View>
 
-        <AppText type={TWELVE} style={[styles.addressText, { color: themeColors.secondaryText }]}>
-          {addr}
+        <AppText type={TWELVE} weight={MEDIUM} style={[styles.addressText, { color: isDark ? "#DBDBDB" : "#303236" }]}>
+          {shortenAddress(addr)}
         </AppText>
+
+        {isHistory && (Number.isFinite(usedCount) && usedCount > 0 || !!lastUsed) ? (
+          <AppText style={styles.historyMeta}>
+            {Number.isFinite(usedCount) && usedCount > 0 ? `Used ${usedCount}×` : ""}
+            {Number.isFinite(usedCount) && usedCount > 0 && lastUsed ? " · " : ""}
+            {lastUsed ? `Last: ${lastUsed}` : ""}
+          </AppText>
+        ) : null}
 
         {isPendingSatoshiDeposit && isPendingSatoshiDeposit(item) && (
           <TouchableOpacity
@@ -196,39 +210,42 @@ export default function WithdrawAddressBookModal({
             </AppText>
           </View>
 
-          <TouchableOpacity onPress={onAddAddress} style={{ width: 40, alignItems: 'flex-end' }}>
-            <FastImage source={add} style={{ width: 20, height: 20 }} tintColor={themeColors.text} />
-          </TouchableOpacity>
+          <View style={{ width: 40 }} />
         </View>
 
-        {/* Tabs */}
         <View style={styles.tabsContainer}>
           {[
+            { key: 'recent', label: 'Recent' },
             { key: 'saved', label: 'My Address' },
-            { key: 'recent', label: 'Recent' }
-          ].map((tab) => (
-            <TouchableOpacity
-              key={tab.key}
-              onPress={() => setActiveTab(tab.key)}
-              style={[
-                styles.tab,
-                activeTab === tab.key && { borderBottomColor: themeColors.text, borderBottomWidth: 2 }
-              ]}
-            >
-              <AppText
-                weight={activeTab === tab.key ? SEMI_BOLD : MEDIUM}
-                type={FOURTEEN}
-                style={{ color: activeTab === tab.key ? themeColors.text : themeColors.secondaryText }}
+          ].map((tab) => {
+            const selected = activeTab === tab.key;
+            return (
+              <TouchableOpacity
+                key={tab.key}
+                onPress={() => setActiveTab(tab.key)}
+                style={[
+                  styles.tab,
+                  selected && {
+                    backgroundColor: isDark ? "rgba(243, 244, 246, 0.18)" : "#F3F4F6",
+                  },
+                ]}
               >
-                {tab.label}
-              </AppText>
+                <AppText style={{ color: selected ? (isDark ? "#FFFFFF" : "#070808") : "#84888C", fontSize: 12 }}>
+                  {tab.label}
+                </AppText>
+              </TouchableOpacity>
+            );
+          })}
+          {activeTab === "saved" ? (
+            <TouchableOpacity onPress={onAddAddress} style={styles.editBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <FastImage source={editIcon} style={{ width: 16, height: 16 }} tintColor="#84888C" resizeMode="contain" />
             </TouchableOpacity>
-          ))}
+          ) : null}
         </View>
 
         <ScrollView
           style={{ flex: 1 }}
-          contentContainerStyle={{ padding: 16 }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -243,17 +260,29 @@ export default function WithdrawAddressBookModal({
               addressBookList.map(item => renderAddressCard(item, false))
             ) : (
               <View style={styles.emptyContainer}>
-                <AppText style={{ color: themeColors.secondaryText }}>No saved addresses found.</AppText>
+                <AppText style={{ color: isDark ? "#A5A7AA" : "#5D6470", textAlign: "center" }}>
+                  {refreshing ? "Loading addresses…" : "No saved addresses. Save one from the form below."}
+                </AppText>
               </View>
             )
           ) : (
-            withdrawalAddressHistory.length > 0 ? (
-              withdrawalAddressHistory.map(item => renderAddressCard(item, true))
-            ) : (
-              <View style={styles.emptyContainer}>
-                <AppText style={{ color: themeColors.secondaryText }}>No recent addresses found.</AppText>
-              </View>
-            )
+            <>
+              <AppText style={styles.historyHint}>
+                Your recently used withdrawal addresses. Select an address to use it again.
+              </AppText>
+              <TouchableOpacity onPress={onAddAddress} style={{ alignSelf: "flex-start", marginBottom: 12 }}>
+                <AppText style={styles.saveLink}>Save address</AppText>
+              </TouchableOpacity>
+              {withdrawalAddressHistory.length > 0 ? (
+                withdrawalAddressHistory.map(item => renderAddressCard(item, true))
+              ) : (
+                <View style={styles.emptyContainer}>
+                  <AppText style={{ color: isDark ? "#A5A7AA" : "#5D6470", textAlign: "center" }}>
+                    {refreshing ? "Loading recent addresses…" : "No recent withdrawal addresses yet."}
+                  </AppText>
+                </View>
+              )}
+            </>
           )}
         </ScrollView>
       </AppSafeAreaView>
@@ -286,46 +315,69 @@ const styles = StyleSheet.create({
   },
   tabsContainer: {
     flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: 16,
-    marginTop: 8,
+    marginTop: 12,
+    marginBottom: 8,
+    gap: 10,
   },
   tab: {
-    paddingVertical: 12,
-    marginRight: 24,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+  },
+  editBtn: {
+    marginLeft: 'auto',
+    padding: 6,
+  },
+  historyHint: {
+    color: '#A5A7AA',
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: 10,
+  },
+  saveLink: {
+    color: '#B98835',
+    fontSize: 16,
+    textDecorationLine: 'underline',
+    textDecorationColor: '#B98835',
   },
   card: {
     paddingVertical: 10,
     paddingHorizontal: 12,
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1,
     marginBottom: 10,
-    backgroundColor: "transparent"
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
   },
   cardTop: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 4,
-  },
-  badgeRow: {
-    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 4,
   },
   statusBadge: {
-    paddingHorizontal: 6,
+    paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 4,
-    marginLeft: 8,
+    borderRadius: 999,
+    backgroundColor: 'rgba(248, 250, 252, 0.9)',
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.45)',
   },
   removeBtn: {
-    padding: 4,
+    marginLeft: 8,
+    paddingHorizontal: 2,
   },
   addressText: {
+    marginTop: 6,
     lineHeight: 18,
   },
+  historyMeta: {
+    marginTop: 6,
+    fontSize: 11,
+    lineHeight: 15,
+    color: '#64748B',
+  },
   emptyContainer: {
-    paddingTop: 100,
+    paddingTop: 40,
     alignItems: 'center',
   },
   resumeBtn: {
