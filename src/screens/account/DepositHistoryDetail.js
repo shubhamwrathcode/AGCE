@@ -1,7 +1,7 @@
-import React, { useCallback } from "react";
-import { View, ScrollView, StyleSheet, TouchableOpacity, Linking } from "react-native";
+import React, { useCallback, useEffect, useRef } from "react";
+import { View, ScrollView, StyleSheet, TouchableOpacity, Linking, Animated } from "react-native";
 import { useRoute } from "@react-navigation/native";
-import { AppSafeAreaView, AppText, Button, SEMI_BOLD, TWELVE, FOURTEEN, BOLD, MEDIUM, EIGHTEEN } from "../../shared";
+import { AppSafeAreaView, AppText, SEMI_BOLD, TWELVE, FOURTEEN, BOLD, MEDIUM, EIGHTEEN } from "../../shared";
 import { colors } from "../../theme/colors";
 import { useTheme } from "../../hooks/useTheme";
 import FastImage from "react-native-fast-image";
@@ -11,6 +11,7 @@ import NavigationService from "../../navigation/NavigationService";
 import { CREATE_TICKET_SCREEN, DEPOSIT_DECLARATION_SCREEN } from "../../navigation/routes";
 import { copyText } from "../../helper/utility";
 import { presentDepositStatus, readDeclarationStatus, readDepositStatus } from "../../helper/depositDeclaration";
+import { buildCoinImageUri } from "../../helper/coinIconUrl";
 
 const pickExplorerHref = (raw) => {
   if (raw == null) return null;
@@ -35,11 +36,94 @@ const resolveExplorerUrl = (explorer, kind, value) => {
   return tpl;
 };
 
+const STEP_LINE_HEIGHT = 40;
+
+function statusLineColor(tone) {
+  if (tone === "success") return "#00C087";
+  if (tone === "danger") return "#DC2626";
+  if (tone === "pending") return "#F3C27A";
+  return "#D1D5DB";
+}
+
+function StatusStepTrack({ isLast, dotColor, lineColor, blink }) {
+  const draw = useRef(new Animated.Value(isLast ? 1 : 0)).current;
+  const shadowPulse = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (isLast) return undefined;
+    draw.setValue(0);
+    const anim = Animated.timing(draw, {
+      toValue: 1,
+      duration: 900,
+      useNativeDriver: true,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [draw, isLast, lineColor]);
+
+  useEffect(() => {
+    if (!blink) {
+      shadowPulse.setValue(0);
+      return undefined;
+    }
+    const loop = Animated.loop(
+      Animated.timing(shadowPulse, {
+        toValue: 1,
+        duration: 1200,
+        useNativeDriver: true,
+      })
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [blink, shadowPulse]);
+
+  return (
+    <View style={styles.stepTrack}>
+      <View style={styles.stepDotWrap}>
+        {blink ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.stepDotHalo,
+              {
+                backgroundColor: dotColor,
+                opacity: shadowPulse.interpolate({ inputRange: [0, 1], outputRange: [0.85, 0.18] }),
+                transform: [{
+                  scale: shadowPulse.interpolate({ inputRange: [0, 1], outputRange: [1, 2.4] }),
+                }],
+              },
+            ]}
+          />
+        ) : null}
+        <View style={[styles.stepDot, { backgroundColor: dotColor }]} />
+      </View>
+      {!isLast ? (
+        <View style={styles.stepLineClip}>
+          <Animated.View
+            style={[
+              styles.stepLineFill,
+              {
+                backgroundColor: lineColor,
+                transform: [{
+                  translateY: draw.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-STEP_LINE_HEIGHT, 0],
+                  }),
+                }],
+              },
+            ]}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 const truncateMid = (s) => {
   if (!s || s === "—") return "—";
   const str = String(s);
-  if (str.length <= 22) return str;
-  return `${str.slice(0, 10)}…${str.slice(-8)}`;
+  if (str.length <= 17) return str;
+  return `${str.slice(0, 10)}…${str.slice(-6)}`;
 };
 
 export default function DepositHistoryDetail() {
@@ -57,8 +141,10 @@ export default function DepositHistoryDetail() {
   const rejected = String(row.status || "").trim().toUpperCase().replace(/[^A-Z]/g, "") === "REJECTED" || statusLabel === "Blocked";
 
   const statusColor =
-    tone === "success" ? "#05C46B" : tone === "pending" ? "#FFC312" : tone === "danger" ? "#FF3F34" : themeColors.text;
-  const stepAccent = tone === "success" ? "#05C46B" : tone === "pending" ? "#FFC312" : tone === "danger" ? "#FF3F34" : "#64748B";
+    tone === "success" ? "#10B981" : tone === "pending" ? "#D97706" : tone === "danger" ? "#EF4444" : themeColors.text;
+  const lastDotColor = tone === "success" ? "#00C087" : tone === "danger" ? "#DC2626" : tone === "pending" ? "#B45309" : "#D1D5DB";
+  const blinkLast = tone === "pending" || tone === "success" || tone === "danger";
+  const coinIconUrl = buildCoinImageUri(row) || buildCoinImageUri(row.currency_id);
 
   const dateStr = moment(row.createdAt).isValid() ? moment(row.createdAt).format("DD/MM/YYYY, HH:mm:ss") : "—";
   const networkText = row.chain_full_name && row.chain_full_name !== "—" ? row.chain_full_name : row.chain || "—";
@@ -143,10 +229,12 @@ export default function DepositHistoryDetail() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.stepper}>
           <View style={styles.stepRow}>
-            <View style={styles.stepTrack}>
-              <View style={[styles.stepDot, { backgroundColor: stepAccent }]} />
-              <View style={[styles.stepLine, { backgroundColor: tone === "success" ? stepAccent : "#E5E7EB" }]} />
-            </View>
+            <StatusStepTrack
+              isLast={false}
+              dotColor="#00C087"
+              lineColor={statusLineColor(tone)}
+              blink={false}
+            />
             <View style={{ flex: 1 }}>
               <AppText type={FOURTEEN} weight={MEDIUM} style={{ color: themeColors.text }}>
                 {firstStepTitle}
@@ -158,18 +246,17 @@ export default function DepositHistoryDetail() {
           </View>
 
           <View style={styles.stepRow}>
-            <View style={styles.stepTrack}>
-              <View style={[styles.stepDot, { backgroundColor: tone === "success" ? stepAccent : "#D1D5DB" }]} />
-            </View>
+            <StatusStepTrack
+              isLast
+              dotColor={lastDotColor}
+              lineColor={statusLineColor(tone)}
+              blink={blinkLast}
+            />
             <View style={{ flex: 1 }}>
-              <AppText
-                type={FOURTEEN}
-                weight={MEDIUM}
-                style={{ color: tone === "success" || tone === "danger" ? themeColors.text : themeColors.secondaryText }}
-              >
+              <AppText type={FOURTEEN} weight={BOLD} style={{ color: themeColors.text }}>
                 {secondStepTitle}
               </AppText>
-              {tone !== "success" && tone !== "danger" && !needsSenderConfirm ? (
+              {tone !== "success" && tone !== "danger" ? (
                 <AppText type={TWELVE} weight={MEDIUM} style={{ color: themeColors.secondaryText, marginTop: 4 }}>
                   You will receive an email when this deposit completes.
                 </AppText>
@@ -185,27 +272,48 @@ export default function DepositHistoryDetail() {
           {note}
         </AppText>
 
-        {needsSenderConfirm ? (
-          <Button
-            containerStyle={styles.confirmBtn}
-            onPress={() => NavigationService.navigate(DEPOSIT_DECLARATION_SCREEN, { depositId: row.id, row })}
-          >
-            Confirm sender
-          </Button>
-        ) : null}
+        <TouchableOpacity onPress={() => NavigationService.navigate(CREATE_TICKET_SCREEN)} style={styles.reportRow}>
+          <AppText type={TWELVE} weight={MEDIUM} style={{ color: colors.orangeTheme }}>
+            Report Scam
+          </AppText>
+        </TouchableOpacity>
 
         <View style={[styles.card, { borderColor: isDark ? themeColors.border : "#EEE" }]}>
-          <Row
-            label="Status"
-            value={
+          <View style={[styles.row, styles.statusRow, { borderBottomColor: isDark ? themeColors.border : "#EEE" }]}>
+            <AppText type={FOURTEEN} weight={MEDIUM} style={{ color: isDark ? "#8E8E93" : "#666666" }}>
+              Status
+            </AppText>
+            <View style={styles.statusStack}>
               <AppText type={FOURTEEN} weight={BOLD} style={{ color: statusColor }}>
                 {statusLabel}
               </AppText>
+              {needsSenderConfirm ? (
+                <TouchableOpacity
+                  onPress={() => NavigationService.navigate(DEPOSIT_DECLARATION_SCREEN, { depositId: row.id, row })}
+                  style={styles.confirmBtn}
+                >
+                  <AppText type={TWELVE} weight={BOLD} style={{ color: "#000000" }}>
+                    Confirm sender
+                  </AppText>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          </View>
+          <Row label="Date" value={dateStr} />
+          <Row label="Deposit wallet" value={row.depositWallet || "Main Wallet"} />
+          <Row
+            label="Coin"
+            value={
+              <View style={styles.coinValue}>
+                {coinIconUrl ? (
+                  <FastImage source={{ uri: coinIconUrl }} style={styles.coinIcon} resizeMode="contain" />
+                ) : null}
+                <AppText type={FOURTEEN} weight={MEDIUM} style={{ color: themeColors.text }}>
+                  {row.short_name || "—"}
+                </AppText>
+              </View>
             }
           />
-          <Row label="Date" value={dateStr} />
-          <Row label="Deposit Wallet" value={row.depositWallet || "Main Wallet"} />
-          <Row label="Coin" value={row.short_name || "—"} />
           <Row label="Amount" value={amountText} />
           <Row label="Network" value={networkText} />
           <Row label="Address" value={truncateMid(address || "—")} right={<IconActions value={address} url={addressUrl} />} />
@@ -235,10 +343,23 @@ const styles = StyleSheet.create({
   stepper: { marginTop: 10 },
   stepRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   stepTrack: { width: 18, alignItems: "center" },
+  stepDotWrap: { width: 18, height: 14, alignItems: "center", justifyContent: "center" },
+  stepDotHalo: { position: "absolute", width: 10, height: 10, borderRadius: 5 },
   stepDot: { width: 10, height: 10, borderRadius: 5 },
-  stepLine: { width: 2, height: 40 },
+  stepLineClip: { width: 2, height: STEP_LINE_HEIGHT, overflow: "hidden", marginTop: 2 },
+  stepLineFill: { width: 2, height: STEP_LINE_HEIGHT },
   note: { lineHeight: 18, marginTop: 10 },
-  confirmBtn: { marginTop: 16 },
+  reportRow: { marginTop: 12, alignSelf: "flex-start" },
+  statusRow: { alignItems: "flex-start" },
+  statusStack: { alignItems: "flex-end", gap: 8, maxWidth: "66%" },
+  confirmBtn: {
+    backgroundColor: "#D1AA67",
+    borderRadius: 999,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+  },
+  coinValue: { flexDirection: "row", alignItems: "center", gap: 8 },
+  coinIcon: { width: 22, height: 22, borderRadius: 11 },
   card: { marginTop: 20, borderWidth: 1, borderRadius: 12, overflow: "hidden" },
   row: {
     paddingVertical: 12,

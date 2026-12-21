@@ -1,5 +1,5 @@
-import React, { useMemo, useEffect, useState } from "react";
-import { View, ScrollView, StyleSheet, TouchableOpacity, Linking, Clipboard, ActivityIndicator } from "react-native";
+import React, { useMemo, useEffect, useState, useRef } from "react";
+import { View, ScrollView, StyleSheet, TouchableOpacity, Linking, Clipboard, ActivityIndicator, Animated } from "react-native";
 import { useRoute } from "@react-navigation/native";
 import { AppSafeAreaView, AppText, Toolbar, SEMI_BOLD, TWELVE, TEN, FOURTEEN, BOLD, MEDIUM, THIRTEEN, ELEVEN, Button, EIGHTEEN } from "../../shared";
 import { colors } from "../../theme/colors";
@@ -10,7 +10,7 @@ import moment from "moment";
 import NavigationService from "../../navigation/NavigationService";
 import { CREATE_TICKET_SCREEN, WALLET_WITHDRAW_SCREEN, WITHDRAWAL_DECLARATION_SCREEN } from "../../navigation/routes";
 import { withdrawNeedsRecipientConfirm } from "../../helper/withdrawalDeclaration";
-import { buildWithdrawHistorySteps, extractWithdrawalHistoryList, formatWithdrawHistoryStatus, isWithdrawAwaitingAdmin } from "../../helper/withdrawHistoryMap";
+import { buildWithdrawHistorySteps, extractWithdrawalHistoryList, formatWithdrawHistoryStatus, isWithdrawAwaitingAdmin, withdrawHistoryOutcomeTone } from "../../helper/withdrawHistoryMap";
 import { formatWithdrawAmountDisplay, CHAIN_FULL_NAMES, WITHDRAW_NETWORK_LABELS, getActiveWithdrawChainKeys } from "../../helper/walletChainHelpers";
 import { showError, showSuccess } from "../../helper/logger";
 import { useDispatch } from "react-redux";
@@ -93,12 +93,95 @@ function apiErrorMessage(value, fallback) {
   return fallback;
 }
 
+const STEP_LINE_HEIGHT = 40;
+
+function statusLineColor(tone) {
+  if (tone === "success") return "#00C087";
+  if (tone === "danger") return "#DC2626";
+  if (tone === "pending") return "#F3C27A";
+  return "#D1D5DB";
+}
+
+function StatusStepTrack({ isLast, dotColor, lineColor, blink }) {
+  const draw = useRef(new Animated.Value(isLast ? 1 : 0)).current;
+  const shadowPulse = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (isLast) return undefined;
+    draw.setValue(0);
+    const anim = Animated.timing(draw, {
+      toValue: 1,
+      duration: 900,
+      useNativeDriver: true,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [draw, isLast, lineColor]);
+
+  useEffect(() => {
+    if (!blink) {
+      shadowPulse.setValue(0);
+      return undefined;
+    }
+    const loop = Animated.loop(
+      Animated.timing(shadowPulse, {
+        toValue: 1,
+        duration: 1200,
+        useNativeDriver: true,
+      })
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [blink, shadowPulse]);
+
+  return (
+    <View style={styles.stepTrack}>
+      <View style={styles.stepDotWrap}>
+        {blink ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.stepDotHalo,
+              {
+                backgroundColor: dotColor,
+                opacity: shadowPulse.interpolate({ inputRange: [0, 1], outputRange: [0.85, 0.18] }),
+                transform: [{
+                  scale: shadowPulse.interpolate({ inputRange: [0, 1], outputRange: [1, 2.4] }),
+                }],
+              },
+            ]}
+          />
+        ) : null}
+        <View style={[styles.stepDot, { backgroundColor: dotColor }]} />
+      </View>
+      {!isLast ? (
+        <View style={styles.stepLineClip}>
+          <Animated.View
+            style={[
+              styles.stepLineFill,
+              {
+                backgroundColor: lineColor,
+                transform: [{
+                  translateY: draw.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-STEP_LINE_HEIGHT, 0],
+                  }),
+                }],
+              },
+            ]}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function withdrawStatusTone(label) {
   const t = String(label || "").toLowerCase();
   if (!t || t === "—") return "neutral";
+  if (/(rejected|reject|declin|denied|failed|fail|cancel|canceled|error|expired)/i.test(t)) return "danger";
   if (/(completed|confirmed|success|succeed|done)/i.test(t)) return "success";
-  if (/(pending|processing|confirming|in progress|queued|await)/i.test(t)) return "pending";
-  if (/(rejected|reject|failed|fail|cancel|canceled|error|expired)/i.test(t)) return "danger";
+  if (/(pending|processing|confirming|in progress|queued|await|review)/i.test(t)) return "pending";
   return "info";
 }
 
@@ -144,15 +227,19 @@ export default function WithdrawalDetailPage() {
 
   const needsRecipientConfirm = Boolean(isAddress) && withdrawNeedsRecipientConfirm(item);
   const awaitingAdmin = Boolean(isAddress) && isWithdrawAwaitingAdmin(item);
-  const statusRaw = item?.status || item?.transaction_status || item?.state || "";
+  const statusRaw = [item?.status, item?.transaction_status, item?.state, item?.withdrawal_status, item?.statusLabel]
+    .find((value) => value != null && value !== "" && typeof value !== "object") ?? "";
   const status = !isAddress
     ? (item?.status === 1 ? "Completed" : "Pending")
     : formatWithdrawHistoryStatus(statusRaw, { awaitingAdmin });
 
-  const tone = withdrawStatusTone(status);
-  const stepperTone = item?.historyOutcomeTone || (tone === "success" || tone === "danger" ? tone : "pending");
+  const statusKey = String(statusRaw || status).toUpperCase().replace(/[\s-]+/g, "_");
+  const stepperTone = !isAddress
+    ? (item?.status === 1 ? "success" : "pending")
+    : withdrawHistoryOutcomeTone(statusKey);
+  const tone = stepperTone === "pending" ? withdrawStatusTone(status) : stepperTone;
   const statusColor = tone === 'success' ? '#16A34A' : tone === 'danger' ? '#DC2626' : tone === 'pending' ? '#B45309' : themeColors.text;
-  const stepAccent = stepperTone === 'success' ? '#16A34A' : stepperTone === 'danger' ? '#DC2626' : stepperTone === 'pending' ? '#B45309' : '#64748B';
+  const stepAccent = stepperTone === 'success' ? '#00C087' : stepperTone === 'danger' ? '#DC2626' : stepperTone === 'pending' ? '#B45309' : '#64748B';
 
   const dateStr = moment(item.created_at || item.createdAt || item.updatedAt).format("D/M/YYYY, HH:mm:ss");
 
@@ -211,7 +298,7 @@ export default function WithdrawalDetailPage() {
     ? buildWithdrawHistorySteps({
         created: item?.createdAt || item?.created_at || item?.time || item?.date,
         updated: item?.updatedAt || item?.updated_at,
-        statusUpper: String(statusRaw || "").toUpperCase().replace(/-/g, "_"),
+        statusUpper: statusKey,
         statusLabel: status,
         awaitingAdmin,
       })
@@ -329,12 +416,12 @@ export default function WithdrawalDetailPage() {
             const dotColor = isLast ? (dotOn ? stepAccent : "#D1D5DB") : "#00C087";
             return (
               <View key={`${item?.id || item?._id || "step"}-${i}`} style={styles.stepRow}>
-                <View style={styles.stepTrack}>
-                  <View style={[styles.stepDot, { backgroundColor: dotColor }]} />
-                  {!isLast ? (
-                    <View style={[styles.stepLine, { backgroundColor: stepperTone === "success" ? stepAccent : "#C7F9E9" }]} />
-                  ) : null}
-                </View>
+                <StatusStepTrack
+                  isLast={isLast}
+                  dotColor={dotColor}
+                  lineColor={statusLineColor(stepperTone)}
+                  blink={isLast && (stepperTone === "pending" || stepperTone === "success" || stepperTone === "danger")}
+                />
                 <View style={{ flex: 1 }}>
                   <AppText
                     type={FOURTEEN}
@@ -526,8 +613,11 @@ const styles = StyleSheet.create({
   stepper: { marginTop: 10 },
   stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   stepTrack: { width: 18, alignItems: 'center' },
+  stepDotWrap: { width: 18, height: 14, alignItems: 'center', justifyContent: 'center' },
+  stepDotHalo: { position: 'absolute', width: 10, height: 10, borderRadius: 5 },
   stepDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#D1D5DB' },
-  stepLine: { width: 2, height: 40, backgroundColor: '#E5E7EB' },
+  stepLineClip: { width: 2, height: STEP_LINE_HEIGHT, overflow: 'hidden', marginTop: 2 },
+  stepLineFill: { width: 2, height: STEP_LINE_HEIGHT },
   note: { lineHeight: 18, marginTop: 10 },
   confirmBtn: { marginTop: 16 },
   linkRow: { paddingVertical: 8 },

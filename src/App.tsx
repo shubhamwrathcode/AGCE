@@ -18,6 +18,7 @@ import { KYC_STATUS_SCREEN } from "./navigation/routes";
 import { CHART_WEB_BASE_URL } from "./helper/Constants";
 import { configureGoogleSignIn } from "./helper/googleSignIn";
 import { setupPushNotifications } from "./services/notifications/setupPushNotifications";
+import { NetworkGate } from "./network/NetworkProvider";
 
 class AppErrorBoundary extends Component<
   { children: ReactNode },
@@ -141,6 +142,7 @@ const MainApp = () => {
           </ChartProvider>
         </FutureSocketContextProvider>
       </SocketProvider>
+      <NetworkGate />
     </SafeAreaProvider>
   );
 };

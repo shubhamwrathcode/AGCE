@@ -99,9 +99,15 @@ export function formatWithdrawHistoryStatus(raw, extras = {}) {
     APPROVED: "Approved",
     REJECTED: "Rejected",
     REJECT: "Rejected",
+    DECLINED: "Rejected",
+    DENIED: "Rejected",
+    ADMIN_REJECTED: "Rejected",
     CANCELLED: "Cancelled",
     CANCELED: "Cancelled",
   };
+  if (/REJECT|DECLIN|DENIED/.test(up)) return "Rejected";
+  if (/FAIL|ERROR/.test(up)) return "Failed";
+  if (/CANCEL/.test(up)) return "Cancelled";
   if (map[up]) return map[up];
   return s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
@@ -120,8 +126,8 @@ export function withdrawHistoryTxExplorerEligible(txid) {
 
 /** "danger" | "success" | "pending" — drives stepper colour. */
 export function withdrawHistoryOutcomeTone(statusUpper) {
-  const u = String(statusUpper || "").toUpperCase().replace(/-/g, "_");
-  if (/^(FAILED|FAILURE|ERROR|REJECTED|REJECT|CANCELLED|CANCELED)$/.test(u)) return "danger";
+  const u = String(statusUpper || "").toUpperCase().replace(/[\s-]+/g, "_");
+  if (/REJECT|DECLIN|DENIED|FAIL|ERROR|CANCEL/.test(u)) return "danger";
   if (/^(COMPLETED|SUCCESS|CONFIRMED|DONE)$/.test(u)) return "success";
   return "pending";
 }
@@ -135,7 +141,7 @@ function stepTime(v) {
 export function buildWithdrawHistorySteps({ created, updated, statusUpper, statusLabel, awaitingAdmin }) {
   const tSubmit = stepTime(created);
   const tOutcome = stepTime(updated || created);
-  const u = String(statusUpper || "").toUpperCase().replace(/-/g, "_");
+  const u = String(statusUpper || "").toUpperCase().replace(/[\s-]+/g, "_");
   const submitted = { title: "Withdrawal request submitted", time: tSubmit };
 
   if (u === "AWAITING_DECLARATION") {
@@ -148,6 +154,36 @@ export function buildWithdrawHistorySteps({ created, updated, statusUpper, statu
         emphasized: true,
       },
     ];
+  }
+
+  if (/REJECT|DECLIN|DENIED/.test(u)) {
+    return [
+      submitted,
+      {
+        title: "Withdrawal rejected",
+        subtitle: "This request was not approved. Check your email or contact support for details.",
+        time: tOutcome,
+        emphasized: true,
+      },
+    ];
+  }
+  if (/FAIL|ERROR/.test(u)) {
+    return [
+      submitted,
+      {
+        title: "Withdrawal failed",
+        subtitle:
+          "This transfer did not complete on-chain. If any balance was reserved, it is usually returned to your main wallet shortly.",
+        time: tOutcome,
+        emphasized: true,
+      },
+    ];
+  }
+  if (/CANCEL/.test(u)) {
+    return [submitted, { title: "Withdrawal cancelled", time: tOutcome, emphasized: true }];
+  }
+  if (/^(COMPLETED|SUCCESS|CONFIRMED|DONE)$/.test(u)) {
+    return [submitted, { title: "Transfer completed", time: tOutcome, emphasized: true }];
   }
 
   if (awaitingAdmin) {
@@ -165,35 +201,6 @@ export function buildWithdrawHistorySteps({ created, updated, statusUpper, statu
     ];
   }
 
-  if (/^(FAILED|FAILURE|ERROR)$/.test(u)) {
-    return [
-      submitted,
-      {
-        title: "Withdrawal failed",
-        subtitle:
-          "This transfer did not complete on-chain. If any balance was reserved, it is usually returned to your main wallet shortly.",
-        time: tOutcome,
-        emphasized: true,
-      },
-    ];
-  }
-  if (/^(REJECTED|REJECT)$/.test(u)) {
-    return [
-      submitted,
-      {
-        title: "Withdrawal rejected",
-        subtitle: "This request was not approved. Check your email or contact support for details.",
-        time: tOutcome,
-        emphasized: true,
-      },
-    ];
-  }
-  if (/^(CANCELLED|CANCELED)$/.test(u)) {
-    return [submitted, { title: "Withdrawal cancelled", time: tOutcome, emphasized: true }];
-  }
-  if (/^(COMPLETED|SUCCESS|CONFIRMED|DONE)$/.test(u)) {
-    return [submitted, { title: "Transfer completed", time: tOutcome, emphasized: true }];
-  }
   return [
     submitted,
     {
