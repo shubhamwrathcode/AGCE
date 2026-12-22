@@ -4,6 +4,7 @@
     "/Users/wrathcodetechnology/Desktop/Projects/AGCE/node_modules/@react-native-clipboard/clipboard/android/build/generated/source/codegen/jni/CMakeLists.txt",
     "/Users/wrathcodetechnology/Desktop/Projects/AGCE/node_modules/@react-native-community/blur/android/build/generated/source/codegen/jni/CMakeLists.txt",
     "/Users/wrathcodetechnology/Desktop/Projects/AGCE/node_modules/@react-native-community/datetimepicker/android/build/generated/source/codegen/jni/CMakeLists.txt",
+    "/Users/wrathcodetechnology/Desktop/Projects/AGCE/node_modules/@react-native-community/netinfo/android/build/generated/source/codegen/jni/CMakeLists.txt",
     "/Users/wrathcodetechnology/Desktop/Projects/AGCE/node_modules/@react-native-google-signin/google-signin/android/build/generated/source/codegen/jni/CMakeLists.txt",
     "/Users/wrathcodetechnology/Desktop/Projects/AGCE/node_modules/@react-native-picker/picker/android/src/main/jni/CMakeLists.txt",
     "/Users/wrathcodetechnology/Desktop/Projects/AGCE/node_modules/lottie-react-native/android/build/generated/source/codegen/jni/CMakeLists.txt",
@@ -65,6 +66,11 @@
       "toolchain": "toolchain",
       "abi": "arm64-v8a",
       "artifactName": "react_codegen_RNCImageCropPickerSpec"
+    },
+    "react_codegen_RNCNetInfoSpec::@c36c96bfd5b5770618a5": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "react_codegen_RNCNetInfoSpec"
     },
     "react_codegen_RNCWebViewSpec::@eb48929f9f7453740a6c": {
       "toolchain": "toolchain",

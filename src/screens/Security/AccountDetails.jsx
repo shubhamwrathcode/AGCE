@@ -305,29 +305,28 @@ const AccountDetails = () => {
       onPress={onPress || showComingSoonToast}
       activeOpacity={0.7}
     >
-      <View style={{ flex: 1 }}>
-        <AppText
-          type={FIFTEEN}
-          style={{ color: isLogout ? colors.red : themeColors.text }}
-        >
-          {label}
-        </AppText>
-      </View>
-      <View style={{ flexDirection: "row", alignItems: "center" }}>
+      <AppText
+        type={FIFTEEN}
+        numberOfLines={1}
+        style={{ color: isLogout ? colors.red : themeColors.text, flexShrink: 0, marginRight: 12 }}
+      >
+        {label}
+      </AppText>
+      <View style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", minWidth: 0 }}>
         {badge && (
-          <View style={[styles.badge, { backgroundColor: badgeBgColor ? badgeBgColor : (isDark ? "#2A2A2E" : "#F3F4F6") }]}>
-            <AppText type={TWELVE} style={{ color: badgeTextColor ? badgeTextColor : themeColors.secondaryText }}>{badge}</AppText>
+          <View style={[styles.badge, { backgroundColor: badgeBgColor ? badgeBgColor : (isDark ? "#2A2A2E" : "#F3F4F6"), flexShrink: 1 }]}>
+            <AppText type={TWELVE} numberOfLines={1} style={{ color: badgeTextColor ? badgeTextColor : themeColors.secondaryText }}>{badge}</AppText>
           </View>
         )}
-        {value && (
-          <AppText type={FOURTEEN} style={{ color: themeColors.secondaryText, marginRight: 8 }}>
+        {value ? (
+          <AppText type={FOURTEEN} numberOfLines={1} style={{ color: themeColors.secondaryText, marginRight: 8, flexShrink: 1 }}>
             {value}
           </AppText>
-        )}
+        ) : null}
         {showArrow && (
           <FastImage
             source={right_ic}
-            style={{ width: 13, height: 13 }}
+            style={{ width: 13, height: 13, flexShrink: 0 }}
             tintColor={"#C1C1C1"}
             resizeMode="contain"
           />
@@ -933,6 +932,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 12,
     paddingHorizontal: 20,
+    overflow: "hidden",
   },
   badge: {
     paddingHorizontal: 8,

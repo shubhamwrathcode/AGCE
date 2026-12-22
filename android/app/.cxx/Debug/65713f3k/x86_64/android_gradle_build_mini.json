@@ -4,6 +4,7 @@
     "/Users/wrathcodetechnology/Desktop/Projects/AGCE/node_modules/@react-native-clipboard/clipboard/android/build/generated/source/codegen/jni/CMakeLists.txt",
     "/Users/wrathcodetechnology/Desktop/Projects/AGCE/node_modules/@react-native-community/blur/android/build/generated/source/codegen/jni/CMakeLists.txt",
     "/Users/wrathcodetechnology/Desktop/Projects/AGCE/node_modules/@react-native-community/datetimepicker/android/build/generated/source/codegen/jni/CMakeLists.txt",
+    "/Users/wrathcodetechnology/Desktop/Projects/AGCE/node_modules/@react-native-community/netinfo/android/build/generated/source/codegen/jni/CMakeLists.txt",
     "/Users/wrathcodetechnology/Desktop/Projects/AGCE/node_modules/@react-native-google-signin/google-signin/android/build/generated/source/codegen/jni/CMakeLists.txt",
     "/Users/wrathcodetechnology/Desktop/Projects/AGCE/node_modules/@react-native-picker/picker/android/src/main/jni/CMakeLists.txt",
     "/Users/wrathcodetechnology/Desktop/Projects/AGCE/node_modules/lottie-react-native/android/build/generated/source/codegen/jni/CMakeLists.txt",
@@ -99,6 +100,11 @@
         "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/ccb35789ac164648ab9efc1f0e1fc1fa/transformed/jetified-react-android-0.79.2-debug/prefab/modules/jsi/libs/android.x86_64/libjsi.so",
         "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/23aa63938196485fe991d4be800cc770/transformed/jetified-fbjni-0.7.0/prefab/modules/fbjni/libs/android.x86_64/libfbjni.so"
       ]
+    },
+    "react_codegen_RNCNetInfoSpec::@c36c96bfd5b5770618a5": {
+      "artifactName": "react_codegen_RNCNetInfoSpec",
+      "abi": "x86_64",
+      "runtimeFiles": []
     },
     "react_codegen_RNGoogleSignInCGen::@337b7b353bd94a4215c0": {
       "artifactName": "react_codegen_RNGoogleSignInCGen",

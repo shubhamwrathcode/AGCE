@@ -887,14 +887,23 @@ const DepositCoin = () => {
 
             if (res?.success) {
                 const d = res?.data;
+                let gotAddress = false;
                 if (typeof d === 'string') {
-                    setDepositAddress(String(d));
+                    const addr = String(d).trim();
+                    if (addr) {
+                        setDepositAddress(addr);
+                        gotAddress = true;
+                    }
                 } else if (d && typeof d === 'object') {
                     const addr = d.address ?? d.depositAddress ?? d.walletAddress ?? d.data ?? d.deposit_address;
                     const memo = d.memo ?? d.tag ?? d.memoTag ?? d.destinationTag;
-                    if (addr != null) setDepositAddress(String(addr));
+                    if (addr != null && String(addr).trim()) {
+                        setDepositAddress(String(addr));
+                        gotAddress = true;
+                    }
                     if (memo != null) setDepositMemo(String(memo));
                 }
+                if (gotAddress) void fetchDepositHistory();
             } else if (res?.message) {
                 showError(res.message);
             }

@@ -14,6 +14,46 @@
       },
       "oauth_client": [
         {
+          "client_id": "79105712683-2c4e7eus3or4qf5p95ib1f3cmh8rtgtb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.agcx.exchange",
+            "certificate_hash": "53fbf45ddcc412d40f9ac9a60fd50e5236d49830"
+          }
+        },
+        {
+          "client_id": "79105712683-40nhhirkd7l2973093bdeluj6ef7jgap.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.agcx.exchange",
+            "certificate_hash": "5cec3e881861f95254876e0234196c45ae72012c"
+          }
+        },
+        {
+          "client_id": "79105712683-bjb7a8on0e1hag6q57pjo1uh0vmthnvb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.agcx.exchange",
+            "certificate_hash": "640cb7e0d79f8e2011b77faf23e5be93e9cdbad9"
+          }
+        },
+        {
+          "client_id": "79105712683-jkio1903e3pql98b7i77h46iugjbulpi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.agcx.exchange",
+            "certificate_hash": "1b5270ca902f7a7cc15260fe8b046160c1300f89"
+          }
+        },
+        {
+          "client_id": "79105712683-jsquf59fa1qqubap85hqm6ut92gmdt07.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.agcx.exchange",
+            "certificate_hash": "befd337d0a294052fa4211767753ad093f29a70c"
+          }
+        },
+        {
           "client_id": "79105712683-v6luf6k1s2u1r0rmg6g6vqjgi1gov4m5.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -37,6 +77,13 @@
             {
               "client_id": "79105712683-trmuln9ls862v3amdlpn4uu2tam5n07d.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "79105712683-ar8pvcfqv1nprrdpbi0o6gefjn637fd0.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.agcx.exchange"
+              }
             }
           ]
         }

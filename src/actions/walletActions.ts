@@ -6,6 +6,7 @@ import {
   normalizeWithdrawCoinsResponse,
 } from '../helper/withdrawCoinsNormalize';
 import { logger, showError, showSuccess } from '../helper/logger';
+import { mapWithdrawHistoryRow, withdrawalHistoryApiParse } from '../helper/withdrawHistoryMap';
 import {
   GenerateAddressProps,
   WithdrawCurrencyProps,
@@ -28,6 +29,7 @@ import {
   clearWalletHistory,
   setDepositHistory,
   setWithdrawHistory,
+  appendWithdrawHistory,
   setCoinDetails,
   setWalletBalanceMain,
   setWalletBalanceSpot,
@@ -281,8 +283,10 @@ export const getWithdrawActiveCoins = (_id?: any) => async (dispatch: AppDispatc
     }
 
     dispatch(setWithdrawActiveCoins(list.length ? list : []));
+    return list;
   } catch (e) {
     logger(e);
+    return [];
   } finally {
     dispatch(setLoading(false));
   }
@@ -650,17 +654,26 @@ export const getParticularCoinBalance = (data: { fromWallet: any; toWallet: any;
 
 
 export const withdrawCoin =
-  (data: WithdrawCurrencyProps & Record<string, unknown>) => async (dispatch: AppDispatch) => {
+  (
+    data: WithdrawCurrencyProps & Record<string, unknown>,
+    options: { navigateBack?: boolean } = {},
+  ) => async (dispatch: AppDispatch) => {
+    const navigateBack = options.navigateBack !== false;
+    const rejectWith = (err: any) => {
+      if (navigateBack && err?.message !== "PASSKEY_CANCELLED") {
+        showError(err?.message || "Withdrawal failed");
+      }
+      return Promise.reject(err);
+    };
     try {
       dispatch(setLoading(true));
       let response: any;
       try {
         response = await appOperation.customer.withdraw_currency_v1(data);
       } catch (err: any) {
-        // If v1 returns a specific error (like Passkey required), handle it.
         const msg = String(err?.message || "").toLowerCase();
         if (msg.includes('passkey credential is required') || msg.includes('passkey-withdrawal-challenge') || msg.includes('passkey_credential')) {
-          const credential = await dispatch(getWithdrawalPasskeyCredential(false));
+          const credential = await dispatch(getWithdrawalPasskeyCredential(false) as any);
           if (!credential) {
             dispatch(setLoading(false));
             return Promise.reject(new Error("PASSKEY_CANCELLED"));
@@ -668,37 +681,38 @@ export const withdrawCoin =
           try {
             response = await appOperation.customer.withdraw_currency_v1({ ...data, passkey_credential: credential });
           } catch (retryErr: any) {
-            showError(retryErr?.message || "Withdrawal failed");
             dispatch(setLoading(false));
-            return Promise.reject(retryErr);
+            return rejectWith(retryErr);
           }
         } else if (err?.code !== 404 && err?.code !== 405) {
-          showError(err?.message || "Withdrawal failed");
           dispatch(setLoading(false));
-          return Promise.reject(err);
+          return rejectWith(err);
         } else {
           try {
             response = await appOperation.customer.withdraw_currency(data);
           } catch (err2: any) {
-            showError(err2?.message || "Withdrawal failed");
             dispatch(setLoading(false));
-            return Promise.reject(err2);
+            return rejectWith(err2);
           }
         }
       }
 
-      if (response.success) {
-        showSuccess(String(response?.message ?? 'Withdrawal submitted'));
-        NavigationService.goBack();
-        return Promise.resolve(response);
-      } else {
-        showError(response?.message);
-        return Promise.reject(new Error(response?.message || "Withdrawal failed"));
+      if (response?.success) {
+        if (navigateBack) {
+          showSuccess(String(response?.data?.message || response?.message || "Withdrawal submitted"));
+          NavigationService.goBack();
+        }
+        return response;
       }
+      return rejectWith({
+        message: response?.message || "Withdrawal failed",
+        code: response?.code,
+        failed_method: response?.failed_method,
+      });
     } catch (e: any) {
-      if (e.message !== "PASSKEY_CANCELLED") {
-        logger(e);
-        showError((e as any)?.message);
+      if (e?.message !== "PASSKEY_CANCELLED") logger(e);
+      if (navigateBack && e?.message !== "PASSKEY_CANCELLED") {
+        showError(e?.message || "Withdrawal failed");
       }
       return Promise.reject(e);
     } finally {
@@ -911,19 +925,20 @@ export const verifyDeposit = (data: any) => async (dispatch: AppDispatch) => {
   }
 };
 
-export const verifyWithdraw = (data: any) => async (dispatch: AppDispatch) => {
+export const verifyWithdraw = (data: { skip?: number; limit?: number } = {}) => async (dispatch: AppDispatch) => {
+  const skip = Number.isFinite(Number(data?.skip)) ? Number(data.skip) : 0;
+  const limit = Number.isFinite(Number(data?.limit)) ? Number(data.limit) : 20;
   try {
-    // dispatch(setLoading(true));
-    const response: any = await appOperation.customer.verify_withdraw(data);
-    // console.log(response, '===verifyWithdraw');
-    if (response?.success) {
-      dispatch(setWithdrawHistory(response?.data));
-    }
-  } catch (e) {
+    const response: any = await appOperation.customer.verify_withdraw({ ...data, skip, limit });
+    const { rawRows, total } = withdrawalHistoryApiParse(response);
+    const batch = (rawRows || []).map((row: any, i: number) => mapWithdrawHistoryRow(row, skip + i));
+    if (skip > 0) dispatch(appendWithdrawHistory(batch));
+    else dispatch(setWithdrawHistory(batch));
+    return { batch, total, skip, error: false };
+  } catch (e: any) {
     logger(e);
     showError(e?.message);
-  } finally {
-    // dispatch(setLoading(false));
+    return { batch: [], total: null, skip, error: true };
   }
 };
 

@@ -155,6 +155,11 @@ export const walletSlice = createSlice({
     setWithdrawHistory: (state, {payload}) => {
       state.withdrawHistory = payload;
     },
+    appendWithdrawHistory: (state, {payload}) => {
+      const prev = Array.isArray(state.withdrawHistory) ? state.withdrawHistory : [];
+      const next = Array.isArray(payload) ? payload : [];
+      state.withdrawHistory = [...prev, ...next];
+    },
     setCoinDetails: (state, {payload}) => {
       state.coinDetails = payload;
     },
@@ -242,6 +247,7 @@ export const {
   setTransactionHistory,
   setDepositHistory,
   setWithdrawHistory,
+  appendWithdrawHistory,
   setCoinDetails,
   setDepositFiatCoins,
   setDepositActiveCoins,
