@@ -20,7 +20,6 @@ import {
   sanitizeIncrementInput,
   snapToIncrementInput,
   validateOptionsPlaceOrder,
-  newOptionsIdempotencyKey,
   parseOptionsApiError
 } from './helpers/optionsOrderValidation';
 import { showError, showSuccess } from '../../../helper/logger';
@@ -53,6 +52,8 @@ import {
   NO_NOTIFICATION_ICON
 } from '../../../helper/ImageAssets';
 import { fontFamilyMedium, fontFamilySemiBold } from '../../../theme/typography';
+import { isSettled, runTransaction } from '../../../services/transactions/runTransaction';
+import { statusChecks } from '../../../services/transactions/statusChecks';
 import PercentQuickSelect from '../../../shared/components/PercentQuickSelect';
 
 const { width: Width } = Dimensions.get('window');
@@ -596,8 +597,21 @@ const OptionsInstrumentTrade = () => {
 
     setSubmitting(true);
     try {
-      const idempotencyKey = newOptionsIdempotencyKey();
-      const res = await appOperation.customer.placeOptionOrder(validation.payload, idempotencyKey);
+      const outcome = await runTransaction({
+        scope: 'options-order',
+        label: 'order',
+        keyPrefix: 'opt',
+        details: validation.payload,
+        send: (key) => appOperation.customer.placeOptionOrder(validation.payload, key),
+        check: statusChecks.optionsOrder,
+        onConfirmed: () => {
+          setOrderAmount("");
+          setSliderValue(0);
+          refreshLiveTradeChannels?.();
+        },
+      });
+      if (!isSettled(outcome)) return;
+      const res = outcome.result;
       if (res?.success) {
         showSuccess(`${tradeTab === "buy" ? "Buy" : "Sell"} order submitted.`);
         setOrderAmount("");

@@ -41,6 +41,8 @@ import { showError, showSuccess } from "../../../helper/logger";
 import { failedWithdrawVerifyField, mapWithdrawError } from "../../../helper/withdrawHistoryMap";
 import { getNotificationList } from "../../../actions/homeActions";
 import { appOperation } from "../../../appOperation";
+import { isSettled, runTransaction } from "../../../services/transactions/runTransaction";
+import { statusChecks } from "../../../services/transactions/statusChecks";
 import { CUSTOMER_TYPE } from "../../../appOperation/types";
 import { AppSafeAreaView, AppText, BOLD, Button, DISCLAIMTEXT, EIGHT, EIGHTEEN, ELEVEN, FIFTEEN, FOURTEEN, Input, MEDIUM, SEMI_BOLD, SIXTEEN, TEN, THIRTEEN, TWELVE, TWENTY, YELLOW } from "../../../common";
 import { colors, darkTheme, lightTheme } from "../../../theme/colors";
@@ -1494,7 +1496,7 @@ const WithdrawForm = () => {
 
   const addressChainForSubmit = () => canonicalWithdrawalChainForValidateAddress(network) || network;
 
-  const buildAddressWithdrawBody = (extra = {}) => {
+  const buildAddressWithdrawBody = () => {
     const tokenFromMap = selectedCurrency?.token_asset_ids?.[network];
     const tokenAssetId = tokenFromMap != null && String(tokenFromMap).trim() ? String(tokenFromMap).trim() : "";
     const chain = addressChainForSubmit();
@@ -1507,8 +1509,6 @@ const WithdrawForm = () => {
       chain,
       amount,
       tokenAssetId: tokenAssetId || chain,
-      idempotency_key: `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
-      ...extra,
     };
   };
 
@@ -1541,9 +1541,53 @@ const WithdrawForm = () => {
     setOpenAwaitingAfterReset(true);
   };
 
+  const openWithdrawVerify = () => {
+    setEmailVerifyCode("");
+    setMobileVerifyCode("");
+    setAuthAppCode("");
+    setWithdrawFundPassword("");
+    setIsWithdrawVerifyCombinedOpen(true);
+  };
+
+  /** Every withdrawal goes through here. Verification codes are not part of the key's details. */
+  const sendWithdrawal = async (data, { isAgce, verify = {}, withPasskey = false }) => {
+    const outcome = await runTransaction({
+      scope: "crypto-withdrawal",
+      label: "withdrawal",
+      keyPrefix: "wd",
+      details: {
+        coin: data.coinName,
+        to: data.withdrawal_address,
+        chain: data.chain,
+        amount: Number.parseFloat(String(data.amount).replace(/,/g, "")),
+      },
+      send: async (key) => {
+        const body = { ...data, ...verify, idempotency_key: key };
+        if (withPasskey) {
+          const credential = await dispatch(getWithdrawalPasskeyCredential(false));
+          if (!credential) throw new Error("PASSKEY_CANCELLED");
+          body.passkey_credential = credential;
+        }
+        return dispatch(withdrawCoin(body, { navigateBack: isAgce }));
+      },
+      check: isAgce ? statusChecks.internalWithdrawal : statusChecks.cryptoWithdrawal,
+      onConfirmed: () => {
+        resetAddressFormAfterSubmit();
+        dispatch(verifyWithdraw({ skip: 0, limit: 20 }));
+        dispatch(getUserMainWallet("main"));
+      },
+    });
+    if (!isSettled(outcome)) {
+      // Codes are single use; the address and amount stay so a retry is the same withdrawal.
+      clearWithdrawVerifyFields();
+      setIsWithdrawVerifyCombinedOpen(false);
+    }
+    return outcome;
+  };
+
   const handleAddressWithdrawError = async (err) => {
     if (err?.message === "PASSKEY_CANCELLED") {
-      setIsWithdrawVerifyCombinedOpen(true);
+      openWithdrawVerify();
       return;
     }
     const field = failedWithdrawVerifyField(err);
@@ -1567,14 +1611,12 @@ const WithdrawForm = () => {
     if (String(err?.code || "").startsWith("PASSKEY_")) {
       setWithdrawOtpFallbackAfterPasskey(false);
       showError(err?.message || mapWithdrawError(err));
-      const credential = await dispatch(getWithdrawalPasskeyCredential(false));
-      if (!credential) return;
-      const body = buildAddressWithdrawBody({ passkey_credential: credential });
-      try {
-        const res = await dispatch(withdrawCoin(body, { navigateBack: false }));
-        await completeAddressWithdrawal(res);
-      } catch (retryErr) {
-        showError(retryErr?.message || mapWithdrawError(retryErr));
+      // The first request was definitely rejected, so asking for the passkey again is safe.
+      const retry = await sendWithdrawal(buildAddressWithdrawBody(), { isAgce: false, withPasskey: true });
+      if (retry.status === "success") {
+        await completeAddressWithdrawal(retry.result);
+      } else if (retry.status === "rejected" && retry.result?.message !== "PASSKEY_CANCELLED") {
+        showError(retry.result?.message || mapWithdrawError(retry.result));
       }
       return;
     }
@@ -1838,37 +1880,16 @@ const WithdrawForm = () => {
 
     const passkeyEnabled = withdrawSecuritySettings?.passkey_enabled === true;
     if (passkeyEnabled && !withdrawOtpFallbackAfterPasskey) {
-      try {
-        const credential = await dispatch(getWithdrawalPasskeyCredential(false));
-        if (credential) {
-          const res = await dispatch(withdrawCoin({ ...data, passkey_credential: credential }, { navigateBack: isAgce }));
-          if (!isAgce) await completeAddressWithdrawal(res);
-        } else {
-          // If user cancels or no credential found, open combined verify
-          setEmailVerifyCode("");
-          setMobileVerifyCode("");
-          setAuthAppCode("");
-          setWithdrawFundPassword("");
-          setIsWithdrawVerifyCombinedOpen(true);
-        }
-      } catch (err) {
-        if (!isAgce) {
-          await handleAddressWithdrawError(err);
-        } else {
-          setEmailVerifyCode("");
-          setMobileVerifyCode("");
-          setAuthAppCode("");
-          setWithdrawFundPassword("");
-          setIsWithdrawVerifyCombinedOpen(true);
-        }
+      const outcome = await sendWithdrawal(data, { isAgce, withPasskey: true });
+      if (outcome.status === "success") {
+        if (!isAgce) await completeAddressWithdrawal(outcome.result);
+      } else if (outcome.status === "rejected") {
+        if (isAgce) openWithdrawVerify();
+        else await handleAddressWithdrawError(outcome.result);
       }
     } else {
       // If passkey is not enabled, directly open the combined verification screen (same as web flow)
-      setEmailVerifyCode("");
-      setMobileVerifyCode("");
-      setAuthAppCode("");
-      setWithdrawFundPassword("");
-      setIsWithdrawVerifyCombinedOpen(true);
+      openWithdrawVerify();
     }
   };
 
@@ -1879,7 +1900,6 @@ const WithdrawForm = () => {
     const tokenFromMap = isAgce ? null : selectedCurrency?.token_asset_ids?.[network];
     const tokenAssetId = tokenFromMap != null && String(tokenFromMap).trim() ? String(tokenFromMap).trim() : "";
 
-    const idempotency_key = `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
     const methods = getNonPasskeyEnabledMethods();
     const verifyFields = {};
     if (methods.includes("email")) verifyFields.email_code = String(emailVerifyCode || "").trim();
@@ -1895,24 +1915,20 @@ const WithdrawForm = () => {
           address: agceRecipientTab === "agce" ? agceRecipientId : agceRecipientEmail || agceRecipientPhoneLocal,
           chain: chainForSubmit,
           tokenAssetId: tokenAssetId || chainForSubmit,
-          idempotency_key,
-          ...verifyFields,
         }
-      : buildAddressWithdrawBody(verifyFields);
+      : buildAddressWithdrawBody();
 
     if (isAgce && agceRecipientTab !== "agce") {
       data.email_or_phone = agceRecipientEmail || agceRecipientPhoneLocal;
     }
 
     try {
-      const res = await dispatch(withdrawCoin(data, { navigateBack: isAgce }));
-      if (isAgce) setIsWithdrawVerifyCombinedOpen(false);
-      else await completeAddressWithdrawal(res);
-    } catch (err) {
-      if (isAgce) {
-        if (err?.message === "PASSKEY_CANCELLED") setIsWithdrawVerifyCombinedOpen(true);
-      } else {
-        await handleAddressWithdrawError(err);
+      const outcome = await sendWithdrawal(data, { isAgce, verify: verifyFields });
+      if (outcome.status === "success") {
+        if (isAgce) setIsWithdrawVerifyCombinedOpen(false);
+        else await completeAddressWithdrawal(outcome.result);
+      } else if (outcome.status === "rejected" && !isAgce) {
+        await handleAddressWithdrawError(outcome.result);
       }
     } finally {
       setIsWithdrawSubmitLoading(false);
@@ -2025,7 +2041,6 @@ const WithdrawForm = () => {
       return;
     }
 
-    const idempotency_key = `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
     const isAgce = withdrawToTab === "agce_user";
     let addr = withdrawAddress.trim();
     if (isAgce) {
@@ -2041,18 +2056,17 @@ const WithdrawForm = () => {
 
     Keyboard.dismiss();
     if (!isAgce) {
-      try {
-        const res = await dispatch(withdrawCoin(buildAddressWithdrawBody({ email_code: String(otp ?? "").trim() }), { navigateBack: false }));
-        await completeAddressWithdrawal(res);
-      } catch (err) {
-        await handleAddressWithdrawError(err);
-      }
+      const outcome = await sendWithdrawal(buildAddressWithdrawBody(), {
+        isAgce: false,
+        verify: { email_code: String(otp ?? "").trim() },
+      });
+      if (outcome.status === "success") await completeAddressWithdrawal(outcome.result);
+      else if (outcome.status === "rejected") await handleAddressWithdrawError(outcome.result);
       return;
     }
 
     /** Internal transfer keeps email_or_phone, usdt_balance, and its current chain value. */
     const data = {
-      email_code: String(otp ?? "").trim(),
       withdrawal_address: addr,
       address: addr,
       amount: amtNum,
@@ -2060,10 +2074,9 @@ const WithdrawForm = () => {
       chain: chainForSubmit,
       coinName: selectedCurrency?.short_name,
       usdt_balance: availableBalance,
-      idempotency_key,
       tokenAssetId: tokenAssetId || chainForSubmit,
     };
-    dispatch(withdrawCoin(data));
+    await sendWithdrawal(data, { isAgce: true, verify: { email_code: String(otp ?? "").trim() } });
   };
 
 
@@ -2738,6 +2751,7 @@ const WithdrawForm = () => {
           <TouchableOpacity
             onPress={submitWithdrawalWithEnabledMethods}
             disabled={
+              isWithdrawSubmitLoading ||
               !(
                 (!getNonPasskeyEnabledMethods().includes("email") || (emailVerifyCode || "").trim().length > 0) &&
                 (!getNonPasskeyEnabledMethods().includes("mobile") || (mobileVerifyCode || "").trim().length > 0) &&

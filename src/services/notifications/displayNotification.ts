@@ -1,5 +1,12 @@
 import { Platform } from 'react-native';
-import notifee, { AndroidImportance } from '@notifee/react-native';
+import notifee, {
+  AndroidBadgeIconType,
+  AndroidImportance,
+} from '@notifee/react-native';
+import {
+  applyNotificationBadge,
+  clearNotificationBadge,
+} from './notificationBadge';
 import {
   PUSH_CHANNEL_ID,
   claimMessageId,
@@ -8,44 +15,6 @@ import {
   shouldDisplayWithNotifee,
   type RemoteMessageLike,
 } from './notificationPayload';
-
-function readBadge(value: unknown): number | null {
-  if (typeof value !== 'string' && typeof value !== 'number') {
-    return null;
-  }
-  const badge = Number(value);
-  if (!Number.isFinite(badge) || badge < 0) {
-    return null;
-  }
-  return badge;
-}
-
-async function applyIosBadge(
-  message: RemoteMessageLike,
-): Promise<number | undefined> {
-  if (Platform.OS !== 'ios') {
-    return undefined;
-  }
-
-  const notification = message.notification as
-    | {ios?: {badge?: string | number}}
-    | null
-    | undefined;
-  const fromPayload =
-    readBadge(notification?.ios?.badge) ??
-    readBadge(message.data?.badge) ??
-    readBadge(message.data?.badgeCount);
-
-  if (fromPayload != null) {
-    await notifee.setBadgeCount(fromPayload);
-    return fromPayload;
-  }
-
-  const current = await notifee.getBadgeCount().catch(() => 0);
-  const next = current + 1;
-  await notifee.setBadgeCount(next);
-  return next;
-}
 
 async function ensureAndroidChannel(): Promise<void> {
   if (Platform.OS !== 'android') {
@@ -57,6 +26,7 @@ async function ensureAndroidChannel(): Promise<void> {
     importance: AndroidImportance.HIGH,
     sound: 'default',
     vibration: true,
+    badge: true,
   });
 }
 
@@ -71,6 +41,7 @@ export async function displayRemoteMessage(
   const showInApp = shouldDisplayWithNotifee(message, appState);
   const shownBySystem =
     appState === 'background' && hasSystemNotificationPayload(message);
+  const suppressBadge = appState === 'foreground';
 
   if (!showInApp && !shownBySystem) {
     return;
@@ -80,7 +51,11 @@ export async function displayRemoteMessage(
     if (message.messageId && !claimMessageId(message.messageId)) {
       return;
     }
-    await applyIosBadge(message).catch(() => undefined);
+    if (suppressBadge) {
+      await clearNotificationBadge().catch(() => undefined);
+      return;
+    }
+    await applyNotificationBadge(message).catch(() => undefined);
     return;
   }
 
@@ -89,7 +64,9 @@ export async function displayRemoteMessage(
     return;
   }
 
-  const badgeCount = await applyIosBadge(message).catch(() => undefined);
+  const badgeCount = suppressBadge
+    ? undefined
+    : await applyNotificationBadge(message).catch(() => undefined);
 
   await ensureAndroidChannel();
 
@@ -107,15 +84,25 @@ export async function displayRemoteMessage(
         launchActivity: 'default',
       },
       importance: AndroidImportance.HIGH,
+      ...(badgeCount != null
+        ? {
+            badgeCount,
+            badgeIconType: AndroidBadgeIconType.LARGE,
+          }
+        : {}),
     },
     ios: {
-      ...(badgeCount != null ? {badgeCount} : {}),
+      ...(badgeCount != null ? { badgeCount } : {}),
       foregroundPresentationOptions: {
         alert: true,
-        badge: true,
+        badge: !suppressBadge,
         sound: true,
       },
       sound: 'default',
     },
   });
+
+  if (suppressBadge) {
+    await clearNotificationBadge().catch(() => undefined);
+  }
 }

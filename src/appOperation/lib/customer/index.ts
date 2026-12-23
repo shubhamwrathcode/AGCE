@@ -72,7 +72,7 @@ export default (appOperation: AppOperation) => ({
   // --------------------------
 
   get_profile: () =>
-    appOperation.get(`user/profile`, undefined, undefined, CUSTOMER_TYPE),
+    appOperation.getShared(`user/profile`, CUSTOMER_TYPE),
   get_alert_settings_setting: () =>
     appOperation.get('setting/get-alert-settings', undefined, undefined, CUSTOMER_TYPE),
   update_alert_settings_setting: (data: any) =>
@@ -135,7 +135,7 @@ export default (appOperation: AppOperation) => ({
   all_wallets_portfolio: () =>
     appOperation.get('wallet/all-wallets-portfolio', undefined, undefined, CUSTOMER_TYPE),
   user_main_wallet: (id: any) =>
-    appOperation.get(`wallet/user-wallet?wallet_type=${id}`, undefined, undefined, CUSTOMER_TYPE),
+    appOperation.getShared(`wallet/user-wallet?wallet_type=${id}`, CUSTOMER_TYPE),
   /** Web: POST /v1/security/withdrawal-otp — body `{ method: 'email' | 'mobile' }` (`sendWithdrawalVerificationOtp`). */
   withdrawal_verification_otp: (data: { method: string }) =>
     appOperation.post('security/withdrawal-otp', data, CUSTOMER_TYPE),

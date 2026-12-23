@@ -98,6 +98,8 @@ import {
   futuresErrGeneric,
   formatFuturesApiError,
 } from './futuresOrderMessages';
+import { isSettled, runTransaction } from '../../services/transactions/runTransaction';
+import { statusChecks } from '../../services/transactions/statusChecks';
 
 LogBox.ignoreLogs(['VirtualizedLists should never be nested inside plain ScrollViews']);
 
@@ -1003,13 +1005,26 @@ const FuturesUI = () => {
 
       setOrderFieldError(null);
 
-      const client_order_id = "app_" + Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
-      const finalPayload = {
-        ...payload,
-        client_order_id,
+      const refreshOrders = () => {
+        fetchFuturesPositions();
+        fetchFuturesOpenOrders();
+        fetchFuturesTransactionHistory();
       };
-
-      const result = await appOperation.customer.futuresPlaceOrder(finalPayload);
+      const submission = await runTransaction({
+        scope: 'futures-order',
+        label: 'order',
+        details: payload,
+        send: (client_order_id) =>
+          appOperation.customer.futuresPlaceOrder({ ...payload, client_order_id }),
+        check: statusChecks.futuresOrder,
+        onConfirmed: () => {
+          setAmount("");
+          setSliderValue(0);
+          refreshOrders();
+        },
+      });
+      if (!isSettled(submission)) return;
+      const result = submission.result;
       if (result?.success) {
         const orderData = result?.data?.order ?? result?.data;
         const outcome = futuresPlaceOutcome(orderData);
@@ -1042,11 +1057,9 @@ const FuturesUI = () => {
           setSellSlPrice("");
         }
 
-        fetchFuturesPositions();
-        fetchFuturesOpenOrders();
-        fetchFuturesTransactionHistory();
+        refreshOrders();
       } else {
-        const msg = result?.error?.message || result?.message || "Failed to place order";
+        const msg = result?.error?.message || (typeof result?.error === 'string' ? result.error : '') || result?.message || "Failed to place order";
         if (isFuturesLeverageRejectionMessage(msg)) {
           showLeverageRejectionLine();
         } else {

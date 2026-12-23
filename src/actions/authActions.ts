@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { appOperation } from '../appOperation';
+import { resetTransactions } from '../services/transactions/transactionCore';
 import { logger, showError, showSuccess } from '../helper/logger';
 import {
   ForgotPasswordProps,
@@ -1234,6 +1235,7 @@ export const passkeyDiscoverableLogin = () => async (dispatch: AppDispatch) => {
 };
 
 export const logoutAction = () => async (dispatch: AppDispatch) => {
+  resetTransactions();
   appOperation.setCustomerToken('');
   await AsyncStorage.removeItem(USER_TOKEN_KEY);
   await AsyncStorage.removeItem(USER_REFRESH_TOKEN_KEY);

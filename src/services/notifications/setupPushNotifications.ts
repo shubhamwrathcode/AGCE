@@ -5,6 +5,7 @@ import messaging from '@react-native-firebase/messaging';
 import { FCM_TOKEN_KEY } from '../../helper/Constants';
 import { displayRemoteMessage } from './displayNotification';
 import { isFirebaseReady } from './firebaseApp';
+import { clearNotificationBadge } from './notificationBadge';
 import {
   clearPendingNotification,
   handleNotificationPress,
@@ -27,11 +28,8 @@ function delay(ms: number): Promise<void> {
   });
 }
 
-async function clearIosBadge(): Promise<void> {
-  if (Platform.OS !== 'ios') {
-    return;
-  }
-  await notifee.setBadgeCount(0).catch(() => {});
+async function clearAppBadge(): Promise<void> {
+  await clearNotificationBadge();
 }
 
 async function requestPushPermission(): Promise<void> {
@@ -111,6 +109,7 @@ async function ensurePushReady(): Promise<void> {
       importance: AndroidImportance.HIGH,
       sound: 'default',
       vibration: true,
+      badge: true,
     });
   }
 
@@ -177,10 +176,10 @@ async function consumeLaunchNotification(): Promise<void> {
 export function setupPushNotifications(): () => void {
   const unsubscribers: Array<() => void> = [];
 
-  void clearIosBadge();
+  void clearAppBadge();
   const appStateSubscription = AppState.addEventListener('change', state => {
     if (state === 'active') {
-      void clearIosBadge();
+      void clearAppBadge();
     }
   });
   unsubscribers.push(() => appStateSubscription.remove());

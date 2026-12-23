@@ -37,6 +37,8 @@ import { checkValidAmount, validateEmail } from "../../helper/utility";
 import { TouchableOpacity } from "react-native-gesture-handler";
 import NavigationService from "../../navigation/NavigationService";
 import FastImage from "react-native-fast-image";
+import { useTransactionSubmit } from "../../hooks/useTransactionSubmit";
+import { statusChecks } from "../../services/transactions/statusChecks";
 import { loginDarkBg, BACK_ICON, moreOption, printIcon } from "../../helper/ImageAssets";
 import {
   BANKING_AND_TRADE_SETTINGS_SCREEN,
@@ -97,6 +99,7 @@ console.log(selectBankDetails, "selectBankDetails");
     Keyboard.dismiss();
   };
 
+  const { submit, isSubmitting } = useTransactionSubmit("inr-withdrawal");
   const onSubmit = () => {
     if (!otp) {
       showError(errorText.otp);
@@ -113,7 +116,13 @@ console.log(selectBankDetails, "selectBankDetails");
       coinName: walletDetail?.short_name,
     };
     Keyboard.dismiss();
-    dispatch(withdrawFiatCoin(data));
+    submit({
+      label: "withdrawal",
+      details: { amount: data.amount, coinName: data.coinName },
+      send: () => dispatch(withdrawFiatCoin(data)),
+      check: () => [...statusChecks.cryptoWithdrawal(), ...statusChecks.walletHistory()],
+      onConfirmed: () => dispatch(getUserMainWallet("main")),
+    });
   };
 
   const handleMax = () => {
@@ -395,7 +404,7 @@ console.log(selectBankDetails, "selectBankDetails");
 
           <Button
             children="Withdraw"
-            disabled={!amount || !otp || availableBalance < amount}
+            disabled={isSubmitting || !amount || !otp || availableBalance < amount}
             onPress={() => onSubmit()}
             containerStyle={{ marginTop: 30 }}
           />

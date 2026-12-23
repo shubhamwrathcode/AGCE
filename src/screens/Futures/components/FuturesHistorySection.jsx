@@ -20,6 +20,8 @@ import FuturesAdjustMarginModal from './FuturesAdjustMarginModal';
 import FuturesHistoryFilterSheet from './FuturesHistoryFilterSheet';
 import { appOperation } from '../../../appOperation';
 import { useAppSelector } from '../../../store/hooks';
+import { isSettled, runTransaction } from '../../../services/transactions/runTransaction';
+import { statusChecks } from '../../../services/transactions/statusChecks';
 import { LOGIN_SCREEN } from '../../../navigation/routes';
 
 const getStatusColor = (statusText, themeColors) => {
@@ -224,7 +226,6 @@ const FuturesHistorySection = ({
       side: closeSide,
       order_type: orderType,
       leverage: Number(pos.leverage) || 1,
-      client_order_id: `app_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
       ...(isFullClose
         ? { close_position: true, quantity: String(qty) }
         : { reduce_only: true, quantity: String(qty) }),
@@ -257,7 +258,20 @@ const FuturesHistorySection = ({
     setCloseFieldError(null);
 
     try {
-      const result = await appOperation.customer?.futuresPlaceOrder(payload);
+      // One scope per position, so an unconfirmed close never blocks closing another one.
+      const submission = await runTransaction({
+        scope: `futures-close:${posKey}`,
+        label: 'close order',
+        details: payload,
+        send: (client_order_id) =>
+          appOperation.customer.futuresPlaceOrder({ ...payload, client_order_id }),
+        check: statusChecks.futuresOrder,
+        onConfirmed: () => {
+          if (onRefresh) onRefresh({ silent: true });
+        },
+      });
+      if (!isSettled(submission)) return;
+      const result = submission.result;
       if (result?.success) {
         const orderData = result?.data?.order ?? result?.data;
         const outcome = futuresPlaceOutcome(orderData);

@@ -19,6 +19,7 @@ import { CHART_WEB_BASE_URL } from "./helper/Constants";
 import { configureGoogleSignIn } from "./helper/googleSignIn";
 import { setupPushNotifications } from "./services/notifications/setupPushNotifications";
 import { NetworkGate } from "./network/NetworkProvider";
+import { recordFirebaseError, setupFirebaseMonitoring } from "./services/firebase/setupFirebaseMonitoring";
 
 class AppErrorBoundary extends Component<
   { children: ReactNode },
@@ -32,6 +33,7 @@ class AppErrorBoundary extends Component<
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("App render error", error, info?.componentStack);
+    recordFirebaseError(error, "AppRenderError");
   }
 
   render() {
@@ -107,6 +109,7 @@ const MainApp = () => {
 
   useEffect(() => {
     configureGoogleSignIn();
+    void setupFirebaseMonitoring();
     onAppStart(store);
     try {
       SplashScreen?.hide?.();

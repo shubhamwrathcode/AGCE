@@ -118,6 +118,8 @@ import {
 } from "./spot/spotOrderHelpers";
 import { OrderBookSection } from "./spot/OrderBookSection";
 import { SpotOrderForm } from "./spot/SpotOrderForm";
+import { runTransaction } from "../../services/transactions/runTransaction";
+import { statusChecks } from "../../services/transactions/statusChecks";
 import { SpotOrdersPanel } from "./spot/SpotOrdersPanel";
 import { SpotNumberSheet, SpotOverlaySheets } from "./spot/SpotSheets";
 
@@ -2154,23 +2156,37 @@ const Spot = () => {
   };
 
   const submitSpotOrder = async (data) => {
+    const mode = data.tradeType || "spot";
+    const onPlaced = () => {
+      lastOrderPlacedTimeRef.current = Date.now();
+      amountAnim.setValue(0);
+      totalAnim.setValue(0);
+      setAmount("");
+      setTotal("");
+      setActivePercentage(0);
+
+      setTimeout(() => {
+        fetchSpotOpenOrdersTab(true);
+        if (mountedOrdersTab === 2) fetchSpotOrderHistoryTab(true);
+        if (mountedOrdersTab === 3) fetchSpotTradeHistoryTab(true);
+      }, 350);
+    };
     setIsPlacingOrder(true);
     try {
-      const res = await dispatch(placeOrder(data));
-      if (res?.success) {
-        lastOrderPlacedTimeRef.current = Date.now();
-        amountAnim.setValue(0);
-        totalAnim.setValue(0);
-        setAmount("");
-        setTotal("");
-        setActivePercentage(0);
-
-        setTimeout(() => {
-          fetchSpotOpenOrdersTab(true);
-          if (mountedOrdersTab === 2) fetchSpotOrderHistoryTab(true);
-          if (mountedOrdersTab === 3) fetchSpotTradeHistoryTab(true);
-        }, 350);
-      }
+      // No key is sent: the backend has not confirmed a duplicate-protection field for spot.
+      const outcome = await runTransaction({
+        scope: `spot-order:${mode}`,
+        label: "order",
+        details: data,
+        send: () => dispatch(placeOrder(data)),
+        check: {
+          cross: statusChecks.crossOrder,
+          margin: statusChecks.marginOrder,
+          spot: statusChecks.spotOrder,
+        }[mode],
+        onConfirmed: onPlaced,
+      });
+      if (outcome.status === "success") onPlaced();
     } finally {
       setIsPlacingOrder(false);
     }

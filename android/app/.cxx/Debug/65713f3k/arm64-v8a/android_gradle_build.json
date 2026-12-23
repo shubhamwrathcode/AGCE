@@ -47,9 +47,9 @@
         "/Users/wrathcodetechnology/Desktop/Projects/AGCE/android/app/build/intermediates/cxx/Debug/65713f3k/obj/arm64-v8a/libreact_codegen_safeareacontext.so",
         "/Users/wrathcodetechnology/Desktop/Projects/AGCE/android/app/build/intermediates/cxx/Debug/65713f3k/obj/arm64-v8a/libreact_codegen_rnscreens.so",
         "/Users/wrathcodetechnology/Desktop/Projects/AGCE/android/app/build/intermediates/cxx/Debug/65713f3k/obj/arm64-v8a/libreact_codegen_rnsvg.so",
-        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/23aa63938196485fe991d4be800cc770/transformed/jetified-fbjni-0.7.0/prefab/modules/fbjni/libs/android.arm64-v8a/libfbjni.so",
-        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/ccb35789ac164648ab9efc1f0e1fc1fa/transformed/jetified-react-android-0.79.2-debug/prefab/modules/jsi/libs/android.arm64-v8a/libjsi.so",
-        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/ccb35789ac164648ab9efc1f0e1fc1fa/transformed/jetified-react-android-0.79.2-debug/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so"
+        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/85dd58c2205c57900a6f55b5f1ee4f9d/transformed/jetified-fbjni-0.7.0/prefab/modules/fbjni/libs/android.arm64-v8a/libfbjni.so",
+        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/6e2fdffaed508565acc25ae0d9d1caa6/transformed/jetified-react-android-0.79.2-debug/prefab/modules/jsi/libs/android.arm64-v8a/libjsi.so",
+        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/6e2fdffaed508565acc25ae0d9d1caa6/transformed/jetified-react-android-0.79.2-debug/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so"
       ]
     },
     "react_codegen_AsyncStorageSpec::@15af80695a6281ecf900": {
@@ -133,9 +133,9 @@
       "artifactName": "react_codegen_rnpicker",
       "output": "/Users/wrathcodetechnology/Desktop/Projects/AGCE/android/app/build/intermediates/cxx/Debug/65713f3k/obj/arm64-v8a/libreact_codegen_rnpicker.so",
       "runtimeFiles": [
-        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/ccb35789ac164648ab9efc1f0e1fc1fa/transformed/jetified-react-android-0.79.2-debug/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so",
-        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/ccb35789ac164648ab9efc1f0e1fc1fa/transformed/jetified-react-android-0.79.2-debug/prefab/modules/jsi/libs/android.arm64-v8a/libjsi.so",
-        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/23aa63938196485fe991d4be800cc770/transformed/jetified-fbjni-0.7.0/prefab/modules/fbjni/libs/android.arm64-v8a/libfbjni.so"
+        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/6e2fdffaed508565acc25ae0d9d1caa6/transformed/jetified-react-android-0.79.2-debug/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so",
+        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/6e2fdffaed508565acc25ae0d9d1caa6/transformed/jetified-react-android-0.79.2-debug/prefab/modules/jsi/libs/android.arm64-v8a/libjsi.so",
+        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/85dd58c2205c57900a6f55b5f1ee4f9d/transformed/jetified-fbjni-0.7.0/prefab/modules/fbjni/libs/android.arm64-v8a/libfbjni.so"
       ]
     },
     "react_codegen_rnreanimated::@8afabad14bfffa3f8b9a": {
@@ -149,9 +149,9 @@
       "artifactName": "react_codegen_rnscreens",
       "output": "/Users/wrathcodetechnology/Desktop/Projects/AGCE/android/app/build/intermediates/cxx/Debug/65713f3k/obj/arm64-v8a/libreact_codegen_rnscreens.so",
       "runtimeFiles": [
-        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/ccb35789ac164648ab9efc1f0e1fc1fa/transformed/jetified-react-android-0.79.2-debug/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so",
-        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/ccb35789ac164648ab9efc1f0e1fc1fa/transformed/jetified-react-android-0.79.2-debug/prefab/modules/jsi/libs/android.arm64-v8a/libjsi.so",
-        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/23aa63938196485fe991d4be800cc770/transformed/jetified-fbjni-0.7.0/prefab/modules/fbjni/libs/android.arm64-v8a/libfbjni.so"
+        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/6e2fdffaed508565acc25ae0d9d1caa6/transformed/jetified-react-android-0.79.2-debug/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so",
+        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/6e2fdffaed508565acc25ae0d9d1caa6/transformed/jetified-react-android-0.79.2-debug/prefab/modules/jsi/libs/android.arm64-v8a/libjsi.so",
+        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/85dd58c2205c57900a6f55b5f1ee4f9d/transformed/jetified-fbjni-0.7.0/prefab/modules/fbjni/libs/android.arm64-v8a/libfbjni.so"
       ]
     },
     "react_codegen_rnsvg::@4f40eb209d0c0b4a3b65": {
@@ -160,9 +160,9 @@
       "artifactName": "react_codegen_rnsvg",
       "output": "/Users/wrathcodetechnology/Desktop/Projects/AGCE/android/app/build/intermediates/cxx/Debug/65713f3k/obj/arm64-v8a/libreact_codegen_rnsvg.so",
       "runtimeFiles": [
-        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/ccb35789ac164648ab9efc1f0e1fc1fa/transformed/jetified-react-android-0.79.2-debug/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so",
-        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/ccb35789ac164648ab9efc1f0e1fc1fa/transformed/jetified-react-android-0.79.2-debug/prefab/modules/jsi/libs/android.arm64-v8a/libjsi.so",
-        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/23aa63938196485fe991d4be800cc770/transformed/jetified-fbjni-0.7.0/prefab/modules/fbjni/libs/android.arm64-v8a/libfbjni.so"
+        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/6e2fdffaed508565acc25ae0d9d1caa6/transformed/jetified-react-android-0.79.2-debug/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so",
+        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/6e2fdffaed508565acc25ae0d9d1caa6/transformed/jetified-react-android-0.79.2-debug/prefab/modules/jsi/libs/android.arm64-v8a/libjsi.so",
+        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/85dd58c2205c57900a6f55b5f1ee4f9d/transformed/jetified-fbjni-0.7.0/prefab/modules/fbjni/libs/android.arm64-v8a/libfbjni.so"
       ]
     },
     "react_codegen_safeareacontext::@7984cd80db47aa7b952a": {
@@ -171,9 +171,9 @@
       "artifactName": "react_codegen_safeareacontext",
       "output": "/Users/wrathcodetechnology/Desktop/Projects/AGCE/android/app/build/intermediates/cxx/Debug/65713f3k/obj/arm64-v8a/libreact_codegen_safeareacontext.so",
       "runtimeFiles": [
-        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/23aa63938196485fe991d4be800cc770/transformed/jetified-fbjni-0.7.0/prefab/modules/fbjni/libs/android.arm64-v8a/libfbjni.so",
-        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/ccb35789ac164648ab9efc1f0e1fc1fa/transformed/jetified-react-android-0.79.2-debug/prefab/modules/jsi/libs/android.arm64-v8a/libjsi.so",
-        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/ccb35789ac164648ab9efc1f0e1fc1fa/transformed/jetified-react-android-0.79.2-debug/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so"
+        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/85dd58c2205c57900a6f55b5f1ee4f9d/transformed/jetified-fbjni-0.7.0/prefab/modules/fbjni/libs/android.arm64-v8a/libfbjni.so",
+        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/6e2fdffaed508565acc25ae0d9d1caa6/transformed/jetified-react-android-0.79.2-debug/prefab/modules/jsi/libs/android.arm64-v8a/libjsi.so",
+        "/Users/wrathcodetechnology/.gradle/caches/8.13/transforms/6e2fdffaed508565acc25ae0d9d1caa6/transformed/jetified-react-android-0.79.2-debug/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so"
       ]
     }
   },

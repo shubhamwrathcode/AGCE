@@ -630,6 +630,7 @@ const KycStatus = ({ route }) => {
   const [diditWebviewUrl, setDiditWebviewUrl] = useState(null);
   /** After opening Didit (in-app WebView or external browser), refresh when user returns / flow completes. */
   const diditExternalOpenedRef = useRef(false);
+  const statusLoadedRef = useRef(false);
   const diditWebCompleteOnceRef = useRef(false);
 
   const faqSheetRef = useRef(null);
@@ -722,7 +723,8 @@ const KycStatus = ({ route }) => {
 
   useFocusEffect(
     useCallback(() => {
-      dispatch(setLoading(true));
+      // Only the first load shows the loader; coming back starts no request that would clear it.
+      if (!statusLoadedRef.current) dispatch(setLoading(true));
       return () => {
         dispatch(setLoading(false));
       };
@@ -742,6 +744,7 @@ const KycStatus = ({ route }) => {
       const data = await dispatch(statusAction);
       if (!mounted) return;
 
+      statusLoadedRef.current = true;
       setContentLoading(false);
       dispatch(setLoading(false));
 

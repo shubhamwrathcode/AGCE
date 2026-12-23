@@ -270,7 +270,3 @@ export function parseFiatConvertLimits(limits) {
     maxAed: firstNum(src.max_aed_per_tx, src.max_aed, src.max_per_tx, src.max, src.max_amount),
   };
 }
-
-export function newIdempotencyKey(prefix = "cv") {
-  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-}

@@ -3,10 +3,15 @@ import guest from './lib/guest';
 import customer from './lib/customer';
 import { GUEST_TYPE, CUSTOMER_TYPE } from './types';
 import { BASE_URL } from '../helper/Constants';
+import { classifyFailure, type ApiErrorKind } from './errorKind';
 
 class ApiError extends Error {
-  constructor(m: string) {
+  kind: ApiErrorKind;
+  httpStatus?: number;
+  constructor(m: string, kind: ApiErrorKind, httpStatus?: number) {
     super(m);
+    this.kind = kind;
+    this.httpStatus = httpStatus;
   }
 }
 
@@ -18,6 +23,7 @@ export class AppOperation {
   customerToken: string | null | undefined;
   customerRefreshToken: string | null | undefined;
   refreshInFlight: Promise<string | null> | null = null;
+  private sharedGets = new Map<string, Promise<any>>();
 
   constructor() {
     this.base_url = BASE_URL;
@@ -116,7 +122,28 @@ export class AppOperation {
     return this.send(path, 'DELETE', params, null, type);
   }
 
-  send(url: string, method: string, params: any, data: any, type: string, extraHeaders?: Record<string, string>) {
+  /**
+   * GET that joins an identical one already running. Opt-in per endpoint. Any request that
+   * changes data ends sharing, so a refresh after it never receives an older response.
+   */
+  getShared(path: string, type: string = GUEST_TYPE): Promise<any> {
+    const key = `${type}|${this.customerToken ?? ''}|${path}`;
+    const running = this.sharedGets.get(key);
+    if (running) return running;
+    const request: Promise<any> = this.get(path, undefined, undefined, type).finally(() => {
+      if (this.sharedGets.get(key) === request) this.sharedGets.delete(key);
+    });
+    this.sharedGets.set(key, request);
+    return request;
+  }
+
+  send(url: string, method: string, params: any, data: any, type: string, extraHeaders?: Record<string, string>): Promise<any> {
+    const request = this.request(url, method, params, data, type, extraHeaders);
+    if (method === 'GET') return request;
+    return request.finally(() => this.sharedGets.clear());
+  }
+
+  private request(url: string, method: string, params: any, data: any, type: string, extraHeaders?: Record<string, string>): Promise<any> {
     let uri: any;
 
     // Ensure no double slashes between base_url and root_path or url
@@ -171,7 +198,7 @@ export class AppOperation {
       Object.assign(headers, extraHeaders);
     }
 
-    return new Promise((resolve, reject) => {
+    return new Promise<any>((resolve, reject) => {
       let bodyData: any = undefined;
       if (data instanceof FormData) {
         bodyData = data;
@@ -197,12 +224,12 @@ export class AppOperation {
 
       fetch(uri, fetchInit)
         .then(response => {
-          clearTimeout(timeoutId);
           let status = response.status;
           if (response.ok) {
             return response
               .text()
               .then(responseData => {
+                clearTimeout(timeoutId);
                 try {
                   const trimmed = String(responseData ?? '').trim();
                   if (!trimmed) {
@@ -219,19 +246,19 @@ export class AppOperation {
                     new ApiError(
                       preview.startsWith('<')
                         ? 'Server returned HTML instead of JSON. Please try again later.'
-                        : 'Server returned an invalid response format.'
+                        : 'Server returned an invalid response format.',
+                      classifyFailure(method),
+                      status,
                     )
                   );
                 }
-              })
-              .catch(errorResponse =>
-                Promise.reject({ code: status, data: errorResponse }),
-              );
+              });
           }
           // Possible 401 or other network error
           return response
             .text()
             .then(errorResponse => {
+              clearTimeout(timeoutId);
               let parsed: any = {};
               try {
                 parsed = JSON.parse(errorResponse || '{}');
@@ -247,7 +274,12 @@ export class AppOperation {
                     : rawError || 'Unexpected server error.',
                 };
               }
-              const errData = { code: status, ...parsed };
+              const errData = {
+                code: status,
+                ...parsed,
+                httpStatus: status,
+                kind: classifyFailure(method, status),
+              };
               if (uri.includes("user/login")) {
                 console.log("[Login][HTTP] user/login error", {
                   httpStatus: status,
@@ -283,12 +315,17 @@ export class AppOperation {
           // AbortError means timeout
           if (error?.name === 'AbortError') {
             console.warn('[API] Request timed out:', uri);
-            reject(new ApiError('Request timed out. Please check your connection.'));
+            reject(new ApiError('Request timed out. Please check your connection.', classifyFailure(method)));
             return;
           }
           console.warn('[API] Network error:', uri, error?.message);
           const customError = this.getErrorMessageForResponse(error);
-          reject(new ApiError(customError ?? 'Network request failed. Please try again.'));
+          reject(
+            new ApiError(
+              customError ?? 'Network request failed. Please try again.',
+              classifyFailure(method),
+            ),
+          );
         });
     });
   }

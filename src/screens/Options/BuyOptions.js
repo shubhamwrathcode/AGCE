@@ -43,6 +43,8 @@ import { appOperation } from "../../appOperation";
 import { setLoading } from "../../slices/authSlice";
 import { SpinnerSecond } from "../../shared/components/SpinnerSecond";
 import KeyBoardAware from "../../shared/components/KeyboardAware";
+import { isSettled, runTransaction } from "../../services/transactions/runTransaction";
+import { statusChecks } from "../../services/transactions/statusChecks";
 import { OPTIONS_HISTORY_SCREEN } from "../../navigation/routes";
 
 const BuyOptions = () => {
@@ -175,12 +177,17 @@ const BuyOptions = () => {
         }
       }
 
-      const result = await appOperation.customer.placeOptionOrder({
-        symbol: pos.symbol,
-        side: closeSide,
-        price: price,
-        quantity: quantity,
+      const order = { symbol: pos.symbol, side: closeSide, price, quantity };
+      const outcome = await runTransaction({
+        scope: `options-close:${pos._id || pos.symbol}`,
+        label: "close order",
+        keyPrefix: "opt",
+        details: order,
+        send: (key) => appOperation.customer.placeOptionOrder(order, key),
+        check: statusChecks.optionsOrder,
       });
+      if (!isSettled(outcome)) return;
+      const result = outcome.result;
 
       if (result?.success) {
         showError(
@@ -408,20 +415,23 @@ const BuyOptions = () => {
         }
       }
 
-      console.log("payload", {
-        symbol: symbol,
-        side: sideTab?.toUpperCase(),
-        price: Number(price),
-        quantity: Number(quantity),
-      });
-
       // --- Execute API call ---
-      const result = await appOperation.customer.placeOptionOrder({
+      const order = {
         symbol: symbol,
         side: sideTab?.toUpperCase(),
         price: Number(price),
         quantity: Number(quantity),
+      };
+      const outcome = await runTransaction({
+        scope: "options-order",
+        label: "order",
+        keyPrefix: "opt",
+        details: order,
+        send: (key) => appOperation.customer.placeOptionOrder(order, key),
+        check: statusChecks.optionsOrder,
       });
+      if (!isSettled(outcome)) return;
+      const result = outcome.result;
 
       // --- Handle result ---
       if (result?.success) {

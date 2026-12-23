@@ -35,6 +35,8 @@ import { useRoute, useFocusEffect } from "@react-navigation/native";
 import { useSelector } from "react-redux";
 import { appOperation } from "../../appOperation";
 import { CUSTOMER_TYPE } from "../../appOperation/types";
+import { isSettled, runTransaction } from "../../services/transactions/runTransaction";
+import { statusChecks } from "../../services/transactions/statusChecks";
 import { MARGIN_BORROW_REPAY_HISTORY_SCREEN } from "../../navigation/routes";
 
 import LinearGradient from "react-native-linear-gradient";
@@ -383,22 +385,36 @@ const MarginBorrowRepay = () => {
     }
     setBusy(true);
     try {
-      let res;
+      let details;
+      let send;
+      let check;
       if (isCross) {
         if (!selectedAssetId) throw new Error("Currency ID not found");
-        if (isBorrow) {
-          res = await appOperation.customer.crossBorrow({ currency_id: selectedAssetId, amount });
-        } else {
-          res = await appOperation.customer.crossRepay({ currency_id: selectedAssetId, amount: repayFull ? undefined : amount });
-        }
+        details = { currency_id: selectedAssetId, amount: !isBorrow && repayFull ? undefined : amount };
+        send = () =>
+          isBorrow ? appOperation.customer.crossBorrow(details) : appOperation.customer.crossRepay(details);
+        check = isBorrow ? statusChecks.crossBorrow : statusChecks.crossRepay;
       } else {
         const assetType = isCoinBase ? "base" : "quote";
         const endpoint = isBorrow ? "margin/borrow" : "margin/repay";
         const pairIdToUse = loan?.pair_id || pairId;
-        const payload = { pairId: pairIdToUse, assetType, amount: repayFull ? maxRepay : String(amount) };
-        console.log("[MarginBorrowRepay] Payload:", payload);
-        res = await appOperation.post(endpoint, payload, CUSTOMER_TYPE);
+        details = { pairId: pairIdToUse, assetType, amount: repayFull ? maxRepay : String(amount) };
+        send = () => appOperation.post(endpoint, details, CUSTOMER_TYPE);
+        check = isBorrow ? statusChecks.marginBorrow : statusChecks.marginRepay;
       }
+      const outcome = await runTransaction({
+        scope: `${isCross ? "cross" : "margin"}-${isBorrow ? "borrow" : "repay"}`,
+        label: isBorrow ? "loan" : "repayment",
+        details,
+        send,
+        check,
+        onConfirmed: () => {
+          setAmount("");
+          fetchLive();
+        },
+      });
+      if (!isSettled(outcome)) return;
+      const res = outcome.result;
 
       if (res?.success) {
         SimpleToast.show(res.message || `${isBorrow ? "Borrowed" : "Repaid"} ${amount} ${selectedAsset} successfully`);

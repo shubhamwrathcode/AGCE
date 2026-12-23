@@ -36,6 +36,8 @@ import { IMAGE_BASE_URL } from "../../../helper/Constants";
 import CustomDropdown from '../../../common/CustomDropdown';
 import DateTimePickerModal from "react-native-modal-datetime-picker";
 import { fontFamilyMedium } from "../../../theme/typography";
+import { isSettled, runTransaction } from "../../../services/transactions/runTransaction";
+import { statusChecks } from "../../../services/transactions/statusChecks";
 
 const parseDec = (val) => {
   if (val == null) return "0";
@@ -306,7 +308,16 @@ const StakingWalletTab = ({ theme, themeColors }) => {
     if (!selectedPosition?._id) return;
     setActionLoading(true);
     try {
-      const res = await appOperation.customer.Staking_CancelPosition(selectedPosition._id, cancelReason);
+      const outcome = await runTransaction({
+        scope: `staking-cancel:${selectedPosition._id}`,
+        label: "cancellation",
+        details: { id: selectedPosition._id },
+        send: () => appOperation.customer.Staking_CancelPosition(selectedPosition._id, cancelReason),
+        check: statusChecks.staking,
+        onConfirmed: () => fetchPositions(1),
+      });
+      if (!isSettled(outcome)) return;
+      const res = outcome.result;
       if (res?.success) {
         showSuccess(res?.message);
         confirmCancelSheetRef.current?.close();
@@ -339,7 +350,16 @@ const StakingWalletTab = ({ theme, themeColors }) => {
     if (!selectedPosition?._id || !redeemAmount) return;
     setActionLoading(true);
     try {
-      const res = await appOperation.customer.Staking_Redeem(selectedPosition._id, Number(redeemAmount));
+      const outcome = await runTransaction({
+        scope: `staking-redeem:${selectedPosition._id}`,
+        label: "redemption",
+        details: { id: selectedPosition._id, amount: Number(redeemAmount) },
+        send: () => appOperation.customer.Staking_Redeem(selectedPosition._id, Number(redeemAmount)),
+        check: statusChecks.staking,
+        onConfirmed: () => fetchPositions(1),
+      });
+      if (!isSettled(outcome)) return;
+      const res = outcome.result;
       if (res?.success) {
         showSuccess(res?.message);
         confirmRedeemSheetRef.current?.close();

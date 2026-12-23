@@ -14,6 +14,8 @@ import { useDispatch } from 'react-redux';
 import { getStaking } from '../../actions/homeActions';
 import { showError, showSuccess } from '../../helper/logger';
 import { useTheme } from '../../hooks/useTheme';
+import { isSettled, runTransaction } from '../../services/transactions/runTransaction';
+import { statusChecks } from '../../services/transactions/statusChecks';
 
 const StakingPurchase = ({ route, navigation }: any) => {
   const { plan: stakeSelectedPlan, positionId, isTopUp, currentStakingAmount: passedCurrentStaking } = route.params || {};
@@ -175,19 +177,28 @@ const StakingPurchase = ({ route, navigation }: any) => {
     setStakeLoading(true);
     try {
       const amountNum = parseFloat(stakeAmount);
-      let res: any;
-
-      if (isTopUp && positionId) {
-
-        res = await appOperation.customer.Staking_TopUp(positionId, amountNum, "earning");
-      } else {
-        const payload = {
-          packageId: stakeSelectedPlan?._id || stakeSelectedPlan?.packageId || stakeSelectedPlan?.id,
-          investAmount: amountNum,
-          walletType: "earning"
-        };
-        res = await appOperation.customer.Staking_Subscribe(payload);
-      }
+      const topUpId = isTopUp && positionId ? positionId : null;
+      const payload = {
+        packageId: stakeSelectedPlan?._id || stakeSelectedPlan?.packageId || stakeSelectedPlan?.id,
+        investAmount: amountNum,
+        walletType: "earning"
+      };
+      const outcome = await runTransaction({
+        scope: 'staking-purchase',
+        label: topUpId ? 'top up' : 'subscription',
+        details: { ...payload, topUpId },
+        send: () =>
+          topUpId
+            ? appOperation.customer.Staking_TopUp(topUpId, amountNum, "earning")
+            : appOperation.customer.Staking_Subscribe(payload),
+        check: statusChecks.staking,
+        onConfirmed: () => {
+          confirmOverviewSheetRef.current?.close();
+          dispatch(getStaking());
+        },
+      });
+      if (!isSettled(outcome)) return;
+      const res: any = outcome.result;
 
       if (res?.success) {
         showSuccess(res?.message || (isTopUp ? "Top up successful." : "Staking subscription successful."));

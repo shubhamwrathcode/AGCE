@@ -41,6 +41,8 @@ import {
   sanitizeAmount,
   trimAmount,
 } from "./otcTradeMoney";
+import { isSettled, runTransaction } from "../../services/transactions/runTransaction";
+import { statusChecks } from "../../services/transactions/statusChecks";
 import { isClosedRequest, receivesPaperDraft, stageLabel } from "./otcTradeStatus";
 
 const GOLD = "#D1AA67";
@@ -533,7 +535,6 @@ const OtcTrade = () => {
   const [error, setError] = useState("");
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [popup, setPopup] = useState(false);
-  const [confirmKey, setConfirmKey] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const [choice, setChoice] = useState(null);
@@ -1036,12 +1037,11 @@ const OtcTrade = () => {
       setError(`Insufficient ${nextQuote.payAsset || payAsset || "spot"} balance.`);
       return;
     }
-    setConfirmKey(`otc-${Date.now()}-${Math.random().toString(16).slice(2)}`);
     setPopup(true);
   };
 
   const submit = async () => {
-    if (choice || !quote || !confirmKey || submitting || submittingRef.current) return;
+    if (choice || !quote || submitting || submittingRef.current) return;
     if (identityGate) {
       goIdentity();
       return;
@@ -1066,8 +1066,30 @@ const OtcTrade = () => {
         return;
       }
       setQuote(fresh.data);
-      const res = await OtcTradeApi.confirm(fresh.data.quoteId, confirmKey);
-      if (!res || res.success === false) {
+      const outcome = await runTransaction({
+        scope: "otc-trade",
+        label: "trade",
+        keyPrefix: "otc",
+        // The quote is refreshed on every attempt, so it is not part of what the user agreed to.
+        details: { pairId, side, payAmount: quote.payAmount },
+        send: (key) => OtcTradeApi.confirm(fresh.data.quoteId, key),
+        isSuccess: (response) =>
+          Boolean(response) && !(response instanceof Error) && response.success !== false && !response.kind,
+        check: statusChecks.otcTrade,
+        ids: { quoteId: fresh.data.quoteId },
+        onConfirmed: () => {
+          setPayAmount("");
+          setGetInput("");
+          setQuote(null);
+          loadRequests();
+        },
+      });
+      if (!isSettled(outcome)) {
+        setPopup(false);
+        return;
+      }
+      const res = outcome.result;
+      if (outcome.status !== "success") {
         const text = messageOf(res);
         if (text) setError(text);
         setPopup(false);

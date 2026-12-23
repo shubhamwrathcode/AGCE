@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, Linking } from "react-native";
+import { View, ScrollView, StyleSheet, TouchableOpacity, Linking } from "react-native";
 import { AppSafeAreaView, AppText, Toolbar, SEMI_BOLD, TWELVE, TEN, FOURTEEN, BOLD, MEDIUM, THIRTEEN, FIFTEEN, SIXTEEN } from "../../shared";
 import { colors, lightTheme } from "../../theme/colors";
 import { useTheme } from "../../hooks/useTheme";
@@ -16,8 +16,38 @@ import { Clipboard } from "react-native";
 import { showSuccess } from "../../helper/logger";
 import { withdrawHistoryStatusLabel } from "../../helper/withdrawalDeclaration";
 import { computeHasMore } from "../../helper/withdrawHistoryMap";
+import WalletShimmerCell from "./WalletShimmerCell";
 
 const PAGE_SIZE = 20;
+const SKELETON_CARDS = 5;
+/** [label, value, has copy button] widths, in the order of the rows on a history card. */
+const SKELETON_ROWS = [
+  [60, 130, false],
+  [56, 96, false],
+  [96, 84, false],
+  [58, 140, true],
+  [36, 140, true],
+];
+
+const HistoryCardSkeleton = ({ borderColor }) => (
+  <View style={[styles.historyItem, { borderColor }]}>
+    <View style={styles.dateStatusRow}>
+      <WalletShimmerCell width={170} height={16} />
+      <WalletShimmerCell width={84} height={24} borderRadius={12} />
+    </View>
+    <View style={styles.detailsContainer}>
+      {SKELETON_ROWS.map(([label, value, hasCopy], index) => (
+        <View key={index} style={[styles.detailRow, styles.skeletonRow]}>
+          <WalletShimmerCell width={label} height={14} />
+          <View style={styles.skeletonValue}>
+            <WalletShimmerCell width={value} height={14} />
+            {hasCopy ? <WalletShimmerCell width={24} height={24} /> : null}
+          </View>
+        </View>
+      ))}
+    </View>
+  </View>
+);
 
 const WithdrawalHistory = () => {
   const { colors: themeColors, isDark } = useTheme();
@@ -28,7 +58,7 @@ const WithdrawalHistory = () => {
   const withdrawActiveCoins = useAppSelector((state) => state.wallet.withdrawActiveCoins);
 
   const [activeTab, setActiveTab] = useState("address"); // "address" | "agce"
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const skipRef = useRef(0);
@@ -109,6 +139,7 @@ const WithdrawalHistory = () => {
     return `https://etherscan.io/address/${address}`;
   }
 
+  const cardBorderColor = isDark ? themeColors.border : lightTheme.input;
   const data = activeTab === "address" ? (Array.isArray(withdrawHistory) ? withdrawHistory : []) : (Array.isArray(interalWalletHistory) ? interalWalletHistory : []);
 console.log("Here is the data ",data)
   const renderCard = (item, index, isLast) => {
@@ -136,7 +167,7 @@ console.log("Here is the data ",data)
           styles.historyItem,
           {
             backgroundColor: 'transparent',
-            borderColor: isDark ? themeColors.border : lightTheme.input
+            borderColor: cardBorderColor
           }
         ]}
       >
@@ -233,9 +264,11 @@ console.log("Here is the data ",data)
       </View> */}
 
       {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.buttonBg} />
-        </View>
+        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          {Array.from({ length: SKELETON_CARDS }, (_, index) => (
+            <HistoryCardSkeleton key={index} borderColor={cardBorderColor} />
+          ))}
+        </ScrollView>
       ) : (
         <ScrollView
           contentContainerStyle={styles.scrollContent}
@@ -251,7 +284,7 @@ console.log("Here is the data ",data)
           {data.length > 0 ? (
             <>
               {data.map((item, index) => renderCard(item, index, index === data.length - 1))}
-              {loadingMore ? <ActivityIndicator style={{ marginVertical: 16 }} color={colors.buttonBg} /> : null}
+              {loadingMore ? <HistoryCardSkeleton borderColor={cardBorderColor} /> : null}
             </>
           ) : (
             <View style={styles.center}>
@@ -317,6 +350,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
+  },
+  skeletonRow: {
+    alignItems: "center",
+    minHeight: 20,
+  },
+  skeletonValue: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   detailLabel: {
     flex: 1,

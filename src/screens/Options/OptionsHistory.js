@@ -18,6 +18,8 @@ import { useDispatch } from "react-redux";
 import { setLoading } from "../../slices/authSlice";
 import { showError } from "../../helper/logger";
 import { appOperation } from "../../appOperation";
+import { isSettled, runTransaction } from "../../services/transactions/runTransaction";
+import { statusChecks } from "../../services/transactions/statusChecks";
 
 const formatNumber = (value, digits = 5) => {
   if (value === null || value === undefined) return "--";
@@ -647,12 +649,17 @@ const OptionsHistory = () => {
         }
       }
 
-      const result = await appOperation.customer.placeOptionOrder({
-        symbol: pos.symbol,
-        side: closeSide,
-        price: price,
-        quantity: quantity,
+      const order = { symbol: pos.symbol, side: closeSide, price, quantity };
+      const outcome = await runTransaction({
+        scope: `options-close:${pos._id || pos.symbol}`,
+        label: "close order",
+        keyPrefix: "opt",
+        details: order,
+        send: (key) => appOperation.customer.placeOptionOrder(order, key),
+        check: statusChecks.optionsOrder,
       });
+      if (!isSettled(outcome)) return;
+      const result = outcome.result;
 
       if (result?.success) {
         showError(

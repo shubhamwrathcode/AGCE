@@ -744,14 +744,3 @@ export function parseOptionsApiError(res) {
     || "Request failed.";
   return /insufficient balance/i.test(raw) ? INSUFFICIENT_FUNDS_MSG : raw;
 }
-
-export function newOptionsIdempotencyKey() {
-  try {
-    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-      return crypto.randomUUID();
-    }
-  } catch {
-    /* ignore */
-  }
-  return `opt-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
-}

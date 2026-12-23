@@ -490,10 +490,3 @@ export function completedTrades(trades, limit) {
   const rows = settled.map(toRecentTradeRow);
   return Number(limit) > 0 ? rows.slice(0, Number(limit)) : rows;
 }
-
-export function newIdempotencyKey(prefix = "otc") {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-}

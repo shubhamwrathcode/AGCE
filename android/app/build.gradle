@@ -1,6 +1,8 @@
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
+apply plugin: "com.google.gms.google-services"
+apply plugin: "com.google.firebase.crashlytics"
 
 /**
  * This is the configuration block to customize your React Native Android app.
@@ -84,8 +86,8 @@ android {
         applicationId "com.agcx.exchange"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 39
-        versionName "39.0.0"
+        versionCode 40
+        versionName "40.0.0"
     }
     signingConfigs {
         // debug {
@@ -119,6 +121,9 @@ android {
             // Resource shrinking strips RN/library drawables and crashes on launch.
             shrinkResources false
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+            firebaseCrashlytics {
+                nativeSymbolUploadEnabled true
+            }
         }
     }
 }
@@ -137,5 +142,3 @@ dependencies {
         implementation jscFlavor
     }
 }
-
-apply plugin: "com.google.gms.google-services"

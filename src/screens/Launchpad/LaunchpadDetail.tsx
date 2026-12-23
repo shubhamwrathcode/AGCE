@@ -12,6 +12,7 @@ import { colors } from '../../theme/colors';
 import { fontFamilyMedium, fontFamilySemiBold, } from '../../theme/typography';
 import { IMAGE_BASE_URL } from '../../helper/Constants';
 import { appOperation } from '../../appOperation';
+import { isSettled, runTransaction } from '../../services/transactions/runTransaction';
 import { buildCoinImageUri } from '../../helper/coinIconUrl';
 
 const { width } = Dimensions.get('window');
@@ -283,7 +284,19 @@ const LaunchpadDetail = ({ route }: any) => {
     }
     setTradeSubmitting(true);
     try {
-      const result: any = await appOperation.customer.Launchpad_Buy_Token({ launchpadId, amount });
+      const outcome = await runTransaction({
+        scope: 'launchpad-buy',
+        label: 'investment',
+        details: { launchpadId, amount },
+        send: () => appOperation.customer.Launchpad_Buy_Token({ launchpadId, amount }),
+        onConfirmed: () => {
+          tradeSheetRef.current?.close();
+          setTradeAmount('');
+          fetchDetail();
+        },
+      });
+      if (!isSettled(outcome)) return;
+      const result: any = outcome.result;
       if (result?.success) {
         Toast.showWithGravity(result?.message || 'Investment successful', Toast.SHORT, Toast.BOTTOM);
         tradeSheetRef.current?.close();

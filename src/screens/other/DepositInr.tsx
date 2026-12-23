@@ -28,6 +28,8 @@ import {commonStyles} from '../../theme/commonStyles';
 import ImageCropPicker from 'react-native-image-crop-picker';
 import {SpinnerSecond} from '../../shared/components/SpinnerSecond';
 import {showError} from '../../helper/logger';
+import {useTransactionSubmit} from '../../hooks/useTransactionSubmit';
+import {statusChecks} from '../../services/transactions/statusChecks';
 import {depositInr} from '../../actions/walletActions';
 
 const DepositInr = () => {
@@ -114,6 +116,7 @@ const DepositInr = () => {
         console.log(error);
       });
   };
+  const {submit, isSubmitting} = useTransactionSubmit('inr-deposit');
   const onSubmit = () => {
     if (!amount) {
       showError(errorText.amount);
@@ -134,7 +137,12 @@ const DepositInr = () => {
     formData.append('transaction_number', transaction);
     // console.log('+++++++', JSON.stringify(formData));
 
-    dispatch(depositInr(formData));
+    submit({
+      label: 'deposit request',
+      details: {amount, transaction, slip: (photo as any)?.uri},
+      send: () => dispatch(depositInr(formData)),
+      check: () => [...statusChecks.walletDeposits(), ...statusChecks.walletHistory()],
+    });
   };
 
   return (
@@ -189,6 +197,7 @@ const DepositInr = () => {
         </View>
         <Button
           children="Deposit"
+          disabled={isSubmitting}
           onPress={() => onSubmit()}
           containerStyle={styles.button}
         />

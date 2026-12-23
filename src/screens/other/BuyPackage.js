@@ -18,6 +18,8 @@ import {
   subscribeEarningPackage,
 } from "../../actions/walletActions";
 import { useAppSelector } from "../../store/hooks";
+import { useTransactionSubmit } from "../../hooks/useTransactionSubmit";
+import { statusChecks } from "../../services/transactions/statusChecks";
 import { formatToLakh, toFixedEight } from "../../helper/utility";
 import { Button } from "../../shared/components/Button";
 import {
@@ -78,13 +80,19 @@ const BuyPackage = ({ }) => {
 
   // console.log(earnWalletBal, "earnWalletBal");
 
+  const { submit, isSubmitting } = useTransactionSubmit("earning-package");
   const buyEarningPackage = () => {
     let data = {
       planId: packages?._id,
       investAmount: +amount,
       walletType: selectedWallet,
     };
-    dispatch(subscribeEarningPackage(data, setVisible));
+    submit({
+      label: "subscription",
+      details: data,
+      send: () => dispatch(subscribeEarningPackage(data, setVisible)),
+      check: statusChecks.walletHistory,
+    });
   };
 
   console.log(amount, activeTab, "activeTab");
@@ -473,6 +481,7 @@ const BuyPackage = ({ }) => {
                 children="Subscribe"
                 containerStyle={{ marginTop: 50 }}
                 disabled={
+                  isSubmitting ||
                   earnWalletBal < packages?.min_amount ||
                   amount > earnWalletBal ||
                   +amount < packages?.min_amount

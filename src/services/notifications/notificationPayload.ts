@@ -99,7 +99,7 @@ export function hasSystemNotificationPayload(
 }
 
 /**
- * Foreground messages are always drawn by Notifee.
+ * Foreground messages are drawn by Notifee.
  * Background and quit messages that already include a notification payload are
  * drawn by the OS, so Notifee must not draw them again.
  */

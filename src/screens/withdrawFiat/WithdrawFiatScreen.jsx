@@ -54,6 +54,8 @@ import {
   TWENTY,
 } from "../../shared";
 import { colors } from "../../theme/colors";
+import { isSettled, runTransaction } from "../../services/transactions/runTransaction";
+import { statusChecks } from "../../services/transactions/statusChecks";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
@@ -334,13 +336,6 @@ function toAedGrossString(value) {
   return `${intPart}.${fracRaw.padEnd(2, "0")}`;
 }
 
-function newIdempotencyKey(prefix = "wd") {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-}
-
 const WithdrawFiatScreen = () => {
   const { colors: themeColors, isDark } = useTheme();
   const navigation = useNavigation();
@@ -407,7 +402,6 @@ const WithdrawFiatScreen = () => {
   const [faqActiveIndex, setFaqActiveIndex] = useState(null);
 
   const previewSeq = useRef(0);
-  const idempotencyKeyRef = useRef("");
 
   // Derived Objects
   const activeBeneficiary = useMemo(
@@ -954,7 +948,6 @@ const WithdrawFiatScreen = () => {
     }
 
     resetVerifyFields();
-    idempotencyKeyRef.current = newIdempotencyKey("wd");
     securityVerifySheetRef.current?.open?.();
   };
 
@@ -1016,24 +1009,41 @@ const WithdrawFiatScreen = () => {
 
     setSubmitting(true);
     setError("");
-    if (!idempotencyKeyRef.current) {
-      idempotencyKeyRef.current = newIdempotencyKey("wd");
-    }
-
-    const payload = {
+    const details = {
       whitelist_id: activeBeneficiary.id || activeBeneficiary._id,
       amount: livePreview?.amount || amountGross,
-      idempotency_key: idempotencyKeyRef.current,
     };
+    const payload = { ...details };
     if (enabledMethods.includes("email")) payload.email_code = emailVerifyCode.trim();
     if (enabledMethods.includes("mobile")) payload.mobile_code = mobileVerifyCode.trim();
     if (enabledMethods.includes("google_authenticator")) payload.google_authenticator_code = authAppCode.trim();
     if (enabledMethods.includes("fund_password")) payload.fund_password = fundPassword.trim();
 
     try {
-      const res = await appOperation.customer
-        .fiat_withdrawals_submit(payload, { "Idempotency-Key": idempotencyKeyRef.current })
-        .catch((e) => e);
+      const outcome = await runTransaction({
+        scope: "fiat-withdrawal",
+        label: "withdrawal",
+        keyPrefix: "wd",
+        details,
+        send: (key) =>
+          appOperation.customer.fiat_withdrawals_submit(
+            { ...payload, idempotency_key: key },
+            { "Idempotency-Key": key }
+          ),
+        check: statusChecks.fiatWithdrawal,
+        onConfirmed: () => {
+          setAmount("");
+          setPreview(null);
+          setStep("main");
+          loadData();
+        },
+      });
+      if (!isSettled(outcome)) {
+        securityVerifySheetRef.current?.close?.();
+        resetVerifyFields();
+        return;
+      }
+      const res = outcome.result;
 
       if (noteHold(res)) {
         securityVerifySheetRef.current?.close?.();
@@ -1047,7 +1057,6 @@ const WithdrawFiatScreen = () => {
         const reason = res.data?.status_reason || "";
         securityVerifySheetRef.current?.close?.();
         resetVerifyFields();
-        idempotencyKeyRef.current = "";
         setAmount("");
         setPreview(null);
         setStep("main");

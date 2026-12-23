@@ -20,7 +20,6 @@ import {
   mapActivePairs,
   mapOtcPairs,
   matchSpotPair,
-  newIdempotencyKey,
   overlayOtcPairs,
   pairKeyOf,
   pickDefaultPair,
@@ -36,6 +35,9 @@ const toast = (message) => {
   if (!message) return;
   Toast.showWithGravity(String(message), Toast.SHORT, Toast.BOTTOM);
 };
+
+import { isSettled, runTransaction } from "../../services/transactions/runTransaction";
+import { statusChecks } from "../../services/transactions/statusChecks";
 
 async function apiCall(run) {
   try {
@@ -85,7 +87,6 @@ export default function useOtcDesk(draft) {
   const quoteRef = useRef(quote);
   const notifiedQuoteId = useRef("");
   const dismissedRfqId = useRef("");
-  const acceptKeyRef = useRef({ quoteId: "", key: "" });
   rfqRef.current = rfq;
   quoteRef.current = quote;
   const [trade, setTrade] = useState(null);
@@ -590,20 +591,29 @@ export default function useOtcDesk(draft) {
     if (!kycVerified || !quote?.id) return;
     setSubmitting(true);
     const quoteId = String(quote.id);
-    if (acceptKeyRef.current.quoteId !== quoteId || !acceptKeyRef.current.key) {
-      acceptKeyRef.current = { quoteId, key: newIdempotencyKey("otc") };
-    }
-    const res = await apiCall(() =>
-      appOperation.post(`otc/quote/${encodeURIComponent(quoteId)}/accept`, {}, CUSTOMER_TYPE, {
-        "Idempotency-Key": acceptKeyRef.current.key,
-      })
-    );
+    const outcome = await runTransaction({
+      scope: "otc-accept",
+      label: "trade",
+      keyPrefix: "otc",
+      details: { quoteId },
+      send: (key) =>
+        appOperation.post(`otc/quote/${encodeURIComponent(quoteId)}/accept`, {}, CUSTOMER_TYPE, {
+          "Idempotency-Key": key,
+        }),
+      check: statusChecks.otcQuote,
+      ids: { quote_id: quoteId, quoteId },
+      onConfirmed: () => {
+        refreshTradeList();
+        refreshSpotBalances();
+      },
+    });
     setSubmitting(false);
+    if (!isSettled(outcome)) return;
+    const res = outcome.result;
     if (!res?.success) {
       toast(apiMessage(res, "Could not accept quote."));
       return;
     }
-    acceptKeyRef.current = { quoteId: "", key: "" };
     const data = res.data || {};
     if (data.quote) setQuote(data.quote);
     if (data.trade?.id) {

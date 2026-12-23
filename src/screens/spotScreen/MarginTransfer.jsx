@@ -50,6 +50,8 @@ import LinearGradient from "react-native-linear-gradient";
 import CoinIcon from "../../common/CoinIcon";
 import { buildMarketIconIndex, withMarketCoinIcon, enrichWalletRowsWithMarketIcons } from "../../helper/walletCoinIcon";
 import { useAppSelector } from "../../store/hooks";
+import { isSettled, runTransaction } from "../../services/transactions/runTransaction";
+import { statusChecks } from "../../services/transactions/statusChecks";
 
 const SHIMMER_STRIP = 160;
 function ShimmerCell({ width: w, height, borderRadius = 6, style }) {
@@ -385,14 +387,27 @@ const MarginTransfer = () => {
 
     setIsLoading(true);
     try {
-      const result = await appOperation.customer.wallet_transfer_unified({
+      const transfer = {
         from_wallet: fromWalletType,
         to_wallet: toWalletType,
         currency_id: effCurrencyId,
         amount: transferAmount,
         pair_id: isMarginTransfer ? selectedMarginPair?.pair_id : undefined,
         asset_type: isMarginTransfer ? marginAssetType : undefined,
+      };
+      const outcome = await runTransaction({
+        scope: "wallet-transfer",
+        label: "transfer",
+        details: transfer,
+        send: () => appOperation.customer.wallet_transfer_unified(transfer),
+        check:
+          fromWalletType === "cross_margin" || toWalletType === "cross_margin"
+            ? statusChecks.crossTransfer
+            : statusChecks.walletTransfer,
+        onConfirmed: () => setTransferAmount(""),
       });
+      if (!isSettled(outcome)) return;
+      const result = outcome.result;
 
       if (result?.success) {
         SimpleToast.show(result?.message || "Transfer successful");

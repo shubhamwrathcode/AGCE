@@ -18,7 +18,6 @@ import {
   setSocketLoading,
   setFuturesData
 } from "./slices/homeSlice";
-import { setLoading } from "./slices/authSlice";
 import { socketService } from "./services/socket/SocketService";
 import { exchangeDataStore, futuresDataStore, futuresPriceStore } from "./services/socket/socketLiveStore";
 import { normalizeOrderbookOrders } from "./helper/futuresUtils";
@@ -208,7 +207,6 @@ export const SocketProvider = ({ children }) => {
         if (cancelled) return;
         dispatch(setSocket(socketService.getSocket()));
         dispatch(setRandom(Math.random()));
-        dispatch(setLoading(false));
         resubscribePendingRef.current();
       };
 
@@ -219,10 +217,9 @@ export const SocketProvider = ({ children }) => {
       };
 
       // Every dispatch runs every mounted useSelector, so skip no-op loader dispatches on each tick.
+      // `auth.isLoading` belongs to API requests that may still be running; ticks must not clear it.
       const clearLoadingFlags = () => {
-        const { home, auth } = store.getState();
-        if (home?.socketLoading !== false) dispatch(setSocketLoading(false));
-        if (auth?.isLoading || auth?.loadingFor != null) dispatch(setLoading(false));
+        if (store.getState().home?.socketLoading !== false) dispatch(setSocketLoading(false));
       };
 
       let lastMarketFlush = 0;

@@ -1,6 +1,7 @@
 import { Alert } from 'react-native';
 import { appOperation } from '../appOperation';
 import { logger, showError, showSuccess } from '../helper/logger';
+import { isUncertainError } from '../services/transactions/transactionCore';
 import {
   AddToFavoriteProps,
   CancelOrderProps,
@@ -350,8 +351,8 @@ export const placeOrder =
       return response;
     } catch (e: any) {
       logger(e);
-      showError(e?.message);
-      return { success: false, message: e?.message };
+      if (!isUncertainError(e)) showError(e?.message);
+      return { success: false, message: e?.message, kind: e?.kind, httpStatus: e?.httpStatus };
     }
   };
 

@@ -52,10 +52,11 @@ import {
   isPositiveMoneyString,
   moneyGreaterThan,
   sanitizeAmountInput,
-  newIdempotencyKey,
   assetName,
   parseFiatConvertLimits,
 } from "./convertHelpers";
+import { isSettled, runTransaction } from "../../services/transactions/runTransaction";
+import { statusChecks } from "../../services/transactions/statusChecks";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 const GOLD = "#D1AA67";
@@ -345,6 +346,8 @@ const BuyCryptoScreen = ({ navigation, isEmbedded = false, presetSide, presetAss
     setAmount("");
   };
 
+  const quoteIdOf = (quote) => String(quote?.id || quote?._id || quote?.quote_id || "");
+
   // Confirm Order Flow
   const handleReviewOrder = async () => {
     Keyboard.dismiss();
@@ -380,27 +383,20 @@ const BuyCryptoScreen = ({ navigation, isEmbedded = false, presetSide, presetAss
       console.log("➡️ [BUY_CRYPTO] QUOTE API REQUEST payload:", JSON.stringify(payload, null, 2));
       const res = await appOperation.customer.fiat_convert_quotes(payload).catch((err) => {
         console.error("❌ [BUY_CRYPTO] QUOTE API CATCH ERROR:", err);
-        return null;
+        return err;
       });
       console.log("⬅️ [BUY_CRYPTO] QUOTE API RESPONSE:", JSON.stringify(res, null, 2));
 
-      if (res?.success && res?.data) {
-        setConfirmQuote(res.data);
-      } else {
-        console.warn("⚠️ [BUY_CRYPTO] QUOTE API unsuccessful or missing data, falling back to client preview");
-        setConfirmQuote({
-          ...preview,
-          id: newIdempotencyKey("mock_qt"),
-        });
+      // Only a server quote can be confirmed.
+      if (!res?.success || !quoteIdOf(res?.data)) {
+        showError(res?.message || res?.error?.message || "Could not get a quote. Please try again.");
+        return;
       }
+      setConfirmQuote(res.data);
       rbSheetConfirm.current?.open();
     } catch (e) {
       console.error("❌ [BUY_CRYPTO] handleReviewOrder EXCEPTION:", e);
-      setConfirmQuote({
-        ...preview,
-        id: newIdempotencyKey("mock_qt"),
-      });
-      rbSheetConfirm.current?.open();
+      showError("Could not get a quote. Please try again.");
     } finally {
       setQuoting(false);
     }
@@ -408,31 +404,35 @@ const BuyCryptoScreen = ({ navigation, isEmbedded = false, presetSide, presetAss
 
   // Execute Order
   const handleExecuteConvert = async () => {
-    if (!confirmQuote || executing) return;
+    const quoteId = quoteIdOf(confirmQuote);
+    if (!quoteId || executing) return;
     setExecuting(true);
     try {
-      const quoteId = String(confirmQuote.id || confirmQuote._id || confirmQuote.quote_id || "");
-      const key = newIdempotencyKey("cv");
-      const executePayload = { quote_id: quoteId };
-      const headers = { "Idempotency-Key": key };
-
-      console.log("➡️ [BUY_CRYPTO] EXECUTE API REQUEST payload:", JSON.stringify(executePayload), "headers:", JSON.stringify(headers));
-
-      const res = await appOperation.customer
-        .fiat_convert_execute(executePayload, headers)
-        .catch((err) => {
-          console.error("❌ [BUY_CRYPTO] EXECUTE API CATCH ERROR:", err);
-          return err;
-        });
-
-      console.log("⬅️ [BUY_CRYPTO] EXECUTE API RESPONSE:", JSON.stringify(res, null, 2));
-
-      if (res?.success || res?.code === 200 || (!res?.error && res?.data)) {
-        console.log("✅ [BUY_CRYPTO] CONVERT EXECUTION SUCCESS");
-        showSuccess("Conversion executed successfully!");
+      const onExecuted = () => {
         rbSheetConfirm.current?.close();
         setAmount("");
         fetchBalance();
+      };
+      const outcome = await runTransaction({
+        scope: "fiat-convert",
+        label: "conversion",
+        keyPrefix: "cv",
+        details: { quote_id: quoteId },
+        send: (key) =>
+          appOperation.customer.fiat_convert_execute({ quote_id: quoteId }, { "Idempotency-Key": key }),
+        // An explicit `success: false` is a failure even when it arrives with HTTP 200.
+        isSuccess: (response) =>
+          response?.success ?? (!response?.error && Boolean(response?.data || response?.code === 200)),
+        check: statusChecks.fiatConvert,
+        ids: { quote_id: quoteId },
+        onConfirmed: onExecuted,
+      });
+      if (!isSettled(outcome)) return;
+      const res = outcome.result;
+
+      if (outcome.status === "success") {
+        showSuccess("Conversion executed successfully!");
+        onExecuted();
       } else {
         const msg = res?.message || res?.error?.message || "Convert failed. Please try again.";
         console.warn("⚠️ [BUY_CRYPTO] CONVERT EXECUTION FAILED with message:", msg);

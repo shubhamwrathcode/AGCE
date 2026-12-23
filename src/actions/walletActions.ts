@@ -15,6 +15,9 @@ import {
 import { transformCurrencyDataWithDistribution } from '../helper/utility';
 import NavigationService from '../navigation/NavigationService';
 import { Dashboard_Inner, DEPOSIT_SCREEN, WITHDRAW_SCREEN } from '../navigation/routes';
+import { runTransaction } from '../services/transactions/runTransaction';
+import { statusChecks } from '../services/transactions/statusChecks';
+import { isUncertainError } from '../services/transactions/transactionCore';
 import { setLoading } from '../slices/authSlice';
 import { setOpenOrders, clearOpenOrders, setCoinData } from '../slices/homeSlice';
 import {
@@ -660,7 +663,7 @@ export const withdrawCoin =
   ) => async (dispatch: AppDispatch) => {
     const navigateBack = options.navigateBack !== false;
     const rejectWith = (err: any) => {
-      if (navigateBack && err?.message !== "PASSKEY_CANCELLED") {
+      if (navigateBack && err?.message !== "PASSKEY_CANCELLED" && !isUncertainError(err)) {
         showError(err?.message || "Withdrawal failed");
       }
       return Promise.reject(err);
@@ -731,9 +734,11 @@ export const withdrawFiatCoin =
       } else {
         showError(response?.message);
       }
-    } catch (e) {
+      return response;
+    } catch (e: any) {
       logger(e);
-      showError(e?.message);
+      if (!isUncertainError(e)) showError(e?.message);
+      return { success: false, message: e?.message, kind: e?.kind, httpStatus: e?.httpStatus };
     } finally {
       dispatch(setLoading(false));
     }
@@ -762,9 +767,11 @@ export const depositInr = (data: FormData) => async (dispatch: AppDispatch) => {
     } else {
       showError(response?.message);
     }
-  } catch (e) {
+    return response;
+  } catch (e: any) {
     logger(e);
-    showError(e?.message);
+    if (!isUncertainError(e)) showError(e?.message);
+    return { success: false, message: e?.message, kind: e?.kind, httpStatus: e?.httpStatus };
   } finally {
     dispatch(setLoading(false));
   }
@@ -909,7 +916,15 @@ export const verifyDeposit = (data: any) => async (dispatch: AppDispatch) => {
         // depositHistory("showModal")
         if (data?.status === "checkPayment") {
           // setCheckDepositStatus(false)
-          appOperation.customer.transfer_funds(response?.data)
+          void runTransaction({
+            scope: `deposit-transfer:${data?.currency_id}:${data?.chain}`,
+            label: 'deposit transfer',
+            details: response?.data,
+            send: () => appOperation.customer.transfer_funds(response?.data),
+            check: statusChecks.walletDeposits,
+          }).then(outcome => {
+            if (outcome.status === 'rejected') logger(outcome.result);
+          });
         }
       } else {
         if (data?.status === "checkPayment") {
@@ -954,9 +969,11 @@ export const subscribeEarningPackage = (data: any, setVisible = (p0: boolean) =>
       dispatch(getSubscribedPackageList());
       // dispatch(setWithdrawHistory(response?.data));
     }
-  } catch (e) {
+    return response;
+  } catch (e: any) {
     logger(e);
-    showError(e?.message);
+    if (!isUncertainError(e)) showError(e?.message);
+    return { success: false, message: e?.message, kind: e?.kind, httpStatus: e?.httpStatus };
   } finally {
     dispatch(setLoading(false));
   }
