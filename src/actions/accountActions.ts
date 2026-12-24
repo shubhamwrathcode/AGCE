@@ -1141,7 +1141,7 @@ export const verifySecurityPasskey = (signId: string, isDeletingPasskey: boolean
       return null;
     }
     dispatch(setLoading(true));
-    const optionsRes: any = await appOperation.customer.passkeyGetAuthOptions(signId);
+    const optionsRes: any = await appOperation.customer.passkeyGetStepUpOptions();
     console.warn('[Passkey][verifySecurityPasskey] Backend Raw Options Response:', JSON.stringify(optionsRes, null, 2));
     if (!optionsRes?.success || !optionsRes?.data) {
       if (!silent) showError(optionsRes?.message || 'Failed to get passkey options');
@@ -1247,7 +1247,7 @@ export const verifySecurityPasskey = (signId: string, isDeletingPasskey: boolean
       if (!silent) showError('Authentication was cancelled');
       return null;
     }
-    const verifyRes: any = await appOperation.customer.passkeyVerifyAuth(signId, credential);
+    const verifyRes: any = await appOperation.customer.passkeyVerifyStepUp(credential);
     console.warn('[Passkey][verifySecurityPasskey] Backend Verification Response:', JSON.stringify(verifyRes, null, 2));
     if (!verifyRes?.success) {
       if (!silent) showError(verifyRes?.message || 'Passkey verification failed');
@@ -1583,6 +1583,8 @@ export const getPasskeyRegistrationOptions = () => async (dispatch: AppDispatch)
 
     return options;
   } catch (e: any) {
+    // The backend wants a fresh identity check first. The screen opens it.
+    if (e?.code === 'PASSKEY_ADD_VERIFICATION_REQUIRED') return { verificationRequired: true, message: e.message };
     logger(e);
     showError(e?.message || 'Something went wrong');
     return null;

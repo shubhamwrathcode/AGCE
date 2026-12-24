@@ -161,18 +161,30 @@ const EnablePasskey = ({ route, navigation }) => {
     return list;
   }, [isEmailSatisfied, hasGoogleAuth, hasMobile]);
 
-  // Add/Register Passkey Flow
-  const handleAddPasskey = async () => {
+  // Add/Register Passkey Flow. afterVerification: the user just came back from the verification screen.
+  const handleAddPasskey = async (afterVerification = false) => {
     if (!passkeySupported) {
       showError('Passkeys are not supported on this device');
       return;
     }
 
-    if (activeSecurityCount >= 2) {
+    if (afterVerification || activeSecurityCount >= 2) {
       try {
         setIsCreating(true);
         const optionsResult = await dispatch(getPasskeyRegistrationOptions());
         if (!optionsResult) return;
+        if (optionsResult.verificationRequired) {
+          if (afterVerification) {
+            showError(optionsResult.message || 'Verification failed. Please try again.');
+            return;
+          }
+          NavigationService.navigate(routes.PASSKEY_SECURITY_VERIFICATION_SCREEN, {
+            purpose: 'add_passkey',
+            targetScreen: route?.name || routes.PASSKEY_SCREEN,
+            targetParams: { addPasskeyVerified: true },
+          });
+          return;
+        }
 
         const request = {
           challenge: optionsResult.challenge,
@@ -227,6 +239,12 @@ const EnablePasskey = ({ route, navigation }) => {
     // If fewer than 2 active factors, trigger risk warning bottom sheet
     setRiskModalVisible(true);
   };
+
+  useEffect(() => {
+    if (!routeParams?.addPasskeyVerified) return;
+    navigation.setParams({ addPasskeyVerified: undefined, emailOtp: undefined, smsOtp: undefined, tofaCode: undefined });
+    handleAddPasskey(true);
+  }, [routeParams?.addPasskeyVerified]);
 
   // Delete Passkey Flow
   const handleDeleteClick = (passkey) => {
@@ -386,7 +404,7 @@ const EnablePasskey = ({ route, navigation }) => {
             <TouchableOpacity
               style={[styles.addBtn, { backgroundColor: isDark ? '#FFFFFF' : '#2A2A2E' }]}
               activeOpacity={0.8}
-              onPress={handleAddPasskey}
+              onPress={() => handleAddPasskey()}
             >
               <AppText type={SIXTEEN} weight={SEMI_BOLD} style={{ color: isDark ? '#000000' : '#FFFFFF' }}>
                 Add Another Passkey
@@ -449,7 +467,7 @@ const EnablePasskey = ({ route, navigation }) => {
             <TouchableOpacity
               style={[styles.addBtn, { backgroundColor: isDark ? '#FFFFFF' : '#2A2A2E' }]}
               activeOpacity={0.8}
-              onPress={handleAddPasskey}
+              onPress={() => handleAddPasskey()}
               disabled={isCreating}
             >
               {isCreating ? (

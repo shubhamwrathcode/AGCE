@@ -576,12 +576,15 @@ export default (appOperation: AppOperation) => ({
   /** Same as web: POST security/passkey/register/verify - body { credential, name } */
   passkeyVerifyRegistration: (credential: object, name: string) =>
     appOperation.post('security/passkey/register/verify', { credential, name }, CUSTOMER_TYPE),
-  /** Same as web: POST security/passkey/auth/options - for change email/mobile, disable 2FA, etc. */
+  /** Same as web: proves the passkey for a security change in this session. Does not log in again. */
+  passkeyGetStepUpOptions: () =>
+    appOperation.post('security/passkey/step-up/options', {}, CUSTOMER_TYPE),
+  /** Returns { success, data: { userId } }. The backend accepts the change for 5 minutes. */
+  passkeyVerifyStepUp: (credential: object) =>
+    appOperation.post('security/passkey/step-up/verify', { credential }, CUSTOMER_TYPE),
+  /** Same as web: POST security/passkey/auth/options - for flows that send the credential itself */
   passkeyGetAuthOptions: (signId: string) =>
     appOperation.post('security/passkey/auth/options', { signId }, CUSTOMER_TYPE),
-  /** Same as web: POST security/passkey/auth/verify - returns { success, data: { userId } } */
-  passkeyVerifyAuth: (signId: string, credential: object) =>
-    appOperation.post('security/passkey/auth/verify', { signId, credential }, CUSTOMER_TYPE),
   /** Same as web: POST security/passkey/delete - body { passkeyId, verifyMethod, code, passkeyUserId } */
   passkeyDelete: (passkeyId: string, verifyMethod: string, code: string | null, passkeyUserId: string | null) => {
     const data: any = { passkeyId, verifyMethod };
