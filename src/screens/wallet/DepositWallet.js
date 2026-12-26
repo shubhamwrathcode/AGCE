@@ -64,7 +64,7 @@ const DepositWallet = () => {
   }, []);
 
   const handleInputChange = (value) => {
-    console.log(value, "event");
+    // console.log(value, "event");
     setSearchResult(value);
     if (activeTab === "Crypto") {
       const filteredItems = depositActiveCoins.filter(

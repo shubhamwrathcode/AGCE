@@ -223,7 +223,7 @@ const AntiPhishingCode = () => {
         setAvailableMethods(methods);
       }
     } catch (e) {
-      console.error('Error fetching anti-phishing status:', e);
+      // console.error('Error fetching anti-phishing status:', e);
     } finally {
       setStatusReady(true);
     }

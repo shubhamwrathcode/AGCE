@@ -4,6 +4,7 @@
 #import <React/RCTRootView.h>
 #import <ReactAppDependencyProvider/RCTAppDependencyProvider.h>
 #import <GoogleSignIn/GoogleSignIn.h>
+#import <UserNotifications/UserNotifications.h>
 
 #if __has_include(<Firebase.h>)
 #import <Firebase.h>
@@ -12,6 +13,18 @@
 #if __has_include(<FirebaseMessaging/FirebaseMessaging.h>)
 #import <FirebaseMessaging/FirebaseMessaging.h>
 #endif
+
+// Keep both values in sync with NotificationService.m, which increments the count.
+static NSString *const kBadgeAppGroup = @"group.com.agcx.exchange";
+static NSString *const kBadgeCountKey = @"PUSH_BADGE_COUNT";
+
+static void ResetStoredBadgeCount(void) {
+  NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:kBadgeAppGroup];
+  [defaults setInteger:0 forKey:kBadgeCountKey];
+}
+
+@interface AppDelegate () <UNUserNotificationCenterDelegate>
+@end
 
 @implementation AppDelegate
 
@@ -30,8 +43,22 @@
   }
 #endif
 
+  [UNUserNotificationCenter currentNotificationCenter].delegate = self;
+
   return [super application:application
       didFinishLaunchingWithOptions:launchOptions];
+}
+
+// Clears the icon badge as soon as the app opens, without waiting for JS.
+- (void)applicationDidBecomeActive:(UIApplication *)application {
+  ResetStoredBadgeCount();
+  if (@available(iOS 16.0, *)) {
+    [[UNUserNotificationCenter currentNotificationCenter] setBadgeCount:0
+                                                  withCompletionHandler:nil];
+  } else {
+    // 0 would also remove delivered notifications from the tray; -1 only clears the badge.
+    application.applicationIconBadgeNumber = -1;
+  }
 }
 
 - (void)application:(UIApplication *)application
@@ -48,6 +75,26 @@
     didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
   (void)application;
   NSLog(@"[Push] APNs registration failed: %@", error);
+}
+
+- (void)userNotificationCenter:(UNUserNotificationCenter *)center
+        willPresentNotification:(UNNotification *)notification
+          withCompletionHandler:(void (^)(UNNotificationPresentationOptions))completionHandler {
+  (void)center;
+  // The app is open, so this push must not count towards the icon badge.
+  ResetStoredBadgeCount();
+  completionHandler(
+      UNNotificationPresentationOptionBanner |
+      UNNotificationPresentationOptionList |
+      UNNotificationPresentationOptionSound);
+}
+
+- (void)userNotificationCenter:(UNUserNotificationCenter *)center
+    didReceiveNotificationResponse:(UNNotificationResponse *)response
+             withCompletionHandler:(void (^)(void))completionHandler {
+  (void)center;
+  (void)response;
+  completionHandler();
 }
 
 - (BOOL)application:(UIApplication *)application

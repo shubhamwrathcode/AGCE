@@ -47,7 +47,7 @@ import TransferModal from "../../shared/components/TransferModal";
 const BuyPackage = ({ }) => {
   const route = useRoute();
   const packages = route?.params?.data;
-  console.log(packages, "packages");
+  // console.log(packages, "packages");
 
   const dispatch = useDispatch();
   const WalletTypes = useAppSelector((state) => state.wallet.walletTypes);
@@ -95,7 +95,7 @@ const BuyPackage = ({ }) => {
     });
   };
 
-  console.log(amount, activeTab, "activeTab");
+  // console.log(amount, activeTab, "activeTab");
 
   function addDays(date, days) {
     const result = new Date(date);

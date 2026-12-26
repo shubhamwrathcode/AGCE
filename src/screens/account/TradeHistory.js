@@ -356,7 +356,7 @@ const TradeHistory = ({ route }) => {
     if (loadingTrades || (isLoadMore && loadingMore)) return;
     if (isLoadMore) setLoadingMore(true); else setLoadingTrades(true);
     const skip = (page - 1) * limit;
-    console.log("[TradeHistory] fetchTrades calling getTradeHistory skip:", skip);
+    // console.log("[TradeHistory] fetchTrades calling getTradeHistory skip:", skip);
     try {
       const res = await appOperation.customer.spot_me_trades({ page, page_size: limit });
       if (res?.success) {
@@ -368,8 +368,8 @@ const TradeHistory = ({ route }) => {
         else if (Array.isArray(d?.data)) newData = d.data;
         else if (Array.isArray(d?.records)) newData = d.records;
 
-        console.log("[TradeHistory] getTradeHistory API Response Data:", JSON.stringify(res.data).substring(0, 300));
-        console.log("[TradeHistory] getTradeHistory Extracted newData length:", newData.length);
+        // console.log("[TradeHistory] getTradeHistory API Response Data:", JSON.stringify(res.data).substring(0, 300));
+        // console.log("[TradeHistory] getTradeHistory Extracted newData length:", newData.length);
 
         if (isLoadMore) {
           setTradesData(prev => {

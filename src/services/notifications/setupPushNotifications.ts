@@ -39,22 +39,25 @@ async function requestPushPermission(): Promise<void> {
     );
   }
 
-  await notifee.requestPermission(
+  const notifeePermission = await notifee.requestPermission(
     Platform.OS === 'ios' ? IOS_PUSH_PERMISSION : undefined,
   );
+  if (__DEV__) {
+    console.log('[Push] notification permission', notifeePermission.authorizationStatus);
+  }
 
   if (!isFirebaseReady()) {
     return;
   }
 
-  await messaging().requestPermission(
+  const firebasePermission = await messaging().requestPermission(
     Platform.OS === 'ios' ? IOS_PUSH_PERMISSION : undefined,
   );
+  if (__DEV__) {
+    console.log('[Push] Firebase permission', firebasePermission);
+  }
 
-  if (
-    Platform.OS === 'ios' &&
-    !messaging().isDeviceRegisteredForRemoteMessages
-  ) {
+  if (Platform.OS === 'ios') {
     try {
       await messaging().registerDeviceForRemoteMessages();
     } catch (error) {
@@ -75,14 +78,24 @@ async function fetchFcmToken(): Promise<string | null> {
     try {
       const apnsToken = await messaging().getAPNSToken();
       if (!apnsToken) {
-        await delay(500);
-        continue;
+        if (__DEV__) {
+          console.log('[Push] APNs token is not ready');
+        }
+      } else if (__DEV__) {
+        console.log('[Push] APNs token ready');
       }
-      return await messaging().getToken();
+
+      const token = await messaging().getToken();
+      if (token) {
+        if (__DEV__) {
+          console.log('[Push] FCM token generated');
+        }
+        return token;
+      }
     } catch (error) {
       lastError = error;
-      await delay(500);
     }
+    await delay(500);
   }
 
   if (__DEV__) {
@@ -176,7 +189,10 @@ async function consumeLaunchNotification(): Promise<void> {
 export function setupPushNotifications(): () => void {
   const unsubscribers: Array<() => void> = [];
 
-  void clearAppBadge();
+  // iOS can start the app in the background for a push; keep the badge until it is opened.
+  if (Platform.OS !== 'ios' || AppState.currentState === 'active') {
+    void clearAppBadge();
+  }
   const appStateSubscription = AppState.addEventListener('change', state => {
     if (state === 'active') {
       void clearAppBadge();

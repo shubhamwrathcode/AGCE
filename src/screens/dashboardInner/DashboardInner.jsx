@@ -23,7 +23,7 @@ const DashboardInner = () => {
     dispatch(getBotTrades());
   }, []);
 
-  console.log(botTradeData, totalProfit,"botActiveList");
+  // console.log(botTradeData, totalProfit,"botActiveList");
   return (
     <AppSafeAreaView source={theme !== "Dark" && appBg} style={{backgroundColor : theme === "Dark" && "#000000"}}>
       <KeyBoardAware>

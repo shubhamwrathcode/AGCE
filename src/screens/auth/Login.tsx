@@ -2,10 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import FastImage from "react-native-fast-image";
 import { ActivityIndicator, Keyboard, Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { isValidPhoneNumber } from "libphonenumber-js";
-import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
+import { statusCodes } from "@react-native-google-signin/google-signin";
 import Recaptcha from "react-native-recaptcha-that-works";
 import type { RecaptchaRef } from "react-native-recaptcha-that-works";
-import { signInGoogleAccount } from "../../helper/googleSignIn";
+import { getGoogleAuthToken, signInGoogleAccount } from "../../helper/googleSignIn";
 import { FORGOT_PASSWORD_SCREEN, REGISTER_SCREEN, WELCOME_SCREEN } from "../../navigation/routes";
 import { AppSafeAreaView, AppText, Button, ELEVEN, FIFTEEN, FOURTEEN, Input, MEDIUM, TEN, THIRD, THIRTEEN, TWELVE } from "../../shared";
 import KeyBoardAware from "../../shared/components/KeyboardAware";
@@ -102,7 +102,7 @@ const Login = (): JSX.Element => {
   const signInWithPasskey = async () => {
     // Prevent multiple simultaneous calls
     if (isPasskeySignInInProgress || isGoogleSignInInProgress || isAppleSignInInProgress) {
-      console.log('[Passkey] Sign-in already in progress, skipping duplicate tap');
+      // console.log('[Passkey] Sign-in already in progress, skipping duplicate tap');
       return;
     }
 
@@ -112,16 +112,16 @@ const Login = (): JSX.Element => {
     }
 
     try {
-      console.log('==================== [Passkey Flow START] ====================');
+      // console.log('==================== [Passkey Flow START] ====================');
       setIsPasskeySignInInProgress(true);
       const result = await dispatch(passkeyDiscoverableLogin());
-      console.log('==================== [Passkey Flow COMPLETED] ====================', { result });
+      // console.log('==================== [Passkey Flow COMPLETED] ====================', { result });
     } catch (error: any) {
-      console.error('==================== [Passkey Flow UI ERROR] ====================', error);
+      // console.error('==================== [Passkey Flow UI ERROR] ====================', error);
       showError(error?.message || 'Passkey authentication failed');
     } finally {
       setIsPasskeySignInInProgress(false);
-      console.log('==================== [Passkey Flow END] ====================');
+      // console.log('==================== [Passkey Flow END] ====================');
     }
   };
 
@@ -138,25 +138,21 @@ const Login = (): JSX.Element => {
     // return;
 
     try {
-      console.log("Starting Google Sign-In...");
+      // console.log("Starting Google Sign-In...");
       setIsGoogleSignInInProgress(true);
       dispatch(setLoading(true));
       const account = await signInGoogleAccount();
-      console.log("Native Google account:", account);
-
-      // Fetch short-lived OAuth access token (Android only; iOS returns null)
-      const tokens = await GoogleSignin.getTokens();
-      console.log("Google tokens:", tokens);
+      const token = await getGoogleAuthToken(account);
 
       let data = {
-        Token: tokens?.accessToken || tokens?.idToken || account?.data?.idToken,
+        Token: token,
         type: 'google',
       };
 
       dispatch(googleLogin(data));
       // await api.post('/login', userData);
     } catch (error: any) {
-      console.warn("Google Sign In Error:", error?.code, error?.message, error);
+      // console.warn("Google Sign In Error:", error?.code, error?.message, error);
 
       // Handle specific error types
       if (
@@ -211,18 +207,18 @@ const Login = (): JSX.Element => {
       const apple = await performAppleSignIn();
       if (attempt !== appleAttemptRef.current) return;
       const data = buildAppleThirdPartyBody(apple);
-      console.log("[Login] Apple third-party-login payload", {
-        type: data.type,
-        codeLength: data.code?.length,
-        tokenLength: data.Token?.length,
-      });
+      // console.log("[Login] Apple third-party-login payload", {
+        // type: data.type,
+        // codeLength: data.code?.length,
+        // tokenLength: data.Token?.length,
+      // });
       await dispatch(googleLogin(data));
     } catch (error: any) {
       if (attempt !== appleAttemptRef.current || isAppleSignInSuperseded(error)) {
         superseded = true;
         return;
       }
-      console.warn("[Login] Apple Sign-In Error:", error?.code, error?.message, error);
+      // console.warn("[Login] Apple Sign-In Error:", error?.code, error?.message, error);
       if (isAppleSignInCancelled(error)) {
         showError("Apple Sign-In was cancelled");
         return;
@@ -246,12 +242,12 @@ const Login = (): JSX.Element => {
   const onLogin = async (captchaOverride?: string | null) => {
     const token = captchaOverride ?? captchaToken ?? "";
     const normalizedId = getNormalizedLoginId();
-    console.log("[Login][onLogin] button press", {
-      email_or_phone: normalizedId,
-      index,
-      passwordLength: String(password || "").length,
-      hasCaptcha: !!token,
-    });
+    // console.log("[Login][onLogin] button press", {
+      // email_or_phone: normalizedId,
+      // index,
+      // passwordLength: String(password || "").length,
+      // hasCaptcha: !!token,
+    // });
     const result = (await dispatch(
       login({
         email_or_phone: normalizedId,
@@ -259,7 +255,7 @@ const Login = (): JSX.Element => {
         token,
       })
     )) as LoginThunkResult;
-    console.log("[Login][onLogin] thunk result", result);
+    // console.log("[Login][onLogin] thunk result", result);
     setPasswordError(false);
     setIdentifierError(false);
     if (!result?.success) {
@@ -422,13 +418,13 @@ const Login = (): JSX.Element => {
       countryCode: index === 1 ? (countryCode?.[0] ? `+${countryCode[0]}` : "+91") : undefined,
     };
 
-    console.log("[Login][onNext] checkIdentifier payload:", JSON.stringify(payload));
+    // console.log("[Login][onNext] checkIdentifier payload:", JSON.stringify(payload));
 
     dispatch(setLoading(true));
     try {
       const loginCheck: any = await appOperation.guest.checkIdentifier(payload);
 
-      console.log("[Login][onNext] checkIdentifier response:", JSON.stringify(loginCheck));
+      // console.log("[Login][onNext] checkIdentifier response:", JSON.stringify(loginCheck));
 
       const accountCheck = parseIdentifierCheckResponse(loginCheck, "login");
       if (!accountCheck.ok) {
@@ -447,7 +443,7 @@ const Login = (): JSX.Element => {
 
     } catch (e: any) {
       // console.log("====== LOGIN ON NEXT - checkIdentifier ERROR ======");
-      console.log(e);
+      // console.log(e);
 
       const errorObj = {
         success: false,
@@ -476,24 +472,24 @@ const Login = (): JSX.Element => {
     dispatch(setLoading(false));
 
     // Web Parity: If Passkey is supported, attempt silent passkey login before showing password
-    console.log("[Login][onNext] Passkey.isSupported:", Passkey.isSupported());
+    // console.log("[Login][onNext] Passkey.isSupported:", Passkey.isSupported());
     if (Passkey.isSupported()) {
       setIsPasskeySignInInProgress(true);
-      console.log("[Login][onNext] Attempting verifyPasskeyLogin(silent=true) for:", normalizedId);
+      // console.log("[Login][onNext] Attempting verifyPasskeyLogin(silent=true) for:", normalizedId);
       const passkeyResult = await dispatch(verifyPasskeyLogin(normalizedId, true));
       setIsPasskeySignInInProgress(false);
       if (passkeyResult) {
-        console.log("[Login][onNext] PASSKEY SUCCESS - user logged in, stopping flow");
+        // console.log("[Login][onNext] PASSKEY SUCCESS - user logged in, stopping flow");
         dispatch(setPasskeyCancelled(false));
         return;
       }
-      console.log("[Login][onNext] PASSKEY FAILED/CANCELLED - showing password field");
+      // console.log("[Login][onNext] PASSKEY FAILED/CANCELLED - showing password field");
       dispatch(setPasskeyCancelled(true));
     } else {
-      console.log("[Login][onNext] Passkey not supported - showing password field directly");
+      // console.log("[Login][onNext] Passkey not supported - showing password field directly");
     }
 
-    console.log("[Login][onNext] setShowPassField(true)");
+    // console.log("[Login][onNext] setShowPassField(true)");
     setShowPassField(true);
   };
 

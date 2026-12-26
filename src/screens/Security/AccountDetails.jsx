@@ -121,7 +121,7 @@ const AccountDetails = () => {
         // silent fallback
       }
     } catch (err) {
-      console.log("Error fetching security methods:", err);
+      // console.log("Error fetching security methods:", err);
     }
   }, [dispatch]);
 
@@ -224,7 +224,7 @@ const AccountDetails = () => {
         })()
       ]);
     } catch (e) {
-      console.warn("Refresh failed:", e);
+      // console.warn("Refresh failed:", e);
     } finally {
       setRefreshing(false);
     }

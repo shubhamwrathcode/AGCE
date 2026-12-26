@@ -48,8 +48,8 @@ export class AppOperation {
         const cleanRootPath = rootPath.endsWith('/') ? rootPath : `${rootPath}/`;
         const url = `${baseUrl}${cleanRootPath}security/auth/refresh`;
 
-        console.log("🔄 [REFRESH TOKEN] API FETCHING ===", url);
-        console.log("🕒 [OLD TOKEN]:", String(this.customerToken).substring(0, 20) + "...");
+        // console.log("🔄 [REFRESH TOKEN] API FETCHING ===", url);
+        // console.log("🕒 [OLD TOKEN]:", String(this.customerToken).substring(0, 20) + "...");
 
         const { Platform } = require('react-native');
         const DeviceInfo = require('react-native-device-info');
@@ -66,7 +66,7 @@ export class AppOperation {
         });
 
         const body = await res.json();
-        console.log("📥 [REFRESH TOKEN RESPONSE]:", body);
+        // console.log("📥 [REFRESH TOKEN RESPONSE]:", body);
         
         if (!body.success) return null;
 
@@ -75,7 +75,7 @@ export class AppOperation {
         const nextRefresh = d.refresh_token || refresh;
 
         if (access) {
-          console.log("✅ [REFRESH TOKEN SUCCESS] New Token:", access.substring(0, 20) + "...");
+          // console.log("✅ [REFRESH TOKEN SUCCESS] New Token:", access.substring(0, 20) + "...");
           const AsyncStorage = require('@react-native-async-storage/async-storage').default;
           const { USER_TOKEN_KEY, USER_REFRESH_TOKEN_KEY } = require('../helper/Constants');
           this.setCustomerToken(access);
@@ -191,7 +191,7 @@ export class AppOperation {
       headers['X-Platform'] = Platform.OS;
       headers['X-App-Version'] = DeviceInfo.getVersion();
     } catch (e) {
-      console.warn('Could not set device headers', e);
+      // console.warn('Could not set device headers', e);
     }
 
     if (extraHeaders && typeof extraHeaders === 'object') {
@@ -207,7 +207,7 @@ export class AppOperation {
         bodyData = JSON.stringify(data);
       }
       if (url.includes('submit-kyc')) {
-        console.log('[KYC API] URL:', uri);
+        // console.log('[KYC API] URL:', uri);
       }
 
       // AbortController for timeout — some Android phones hang indefinitely on poor networks
@@ -241,7 +241,7 @@ export class AppOperation {
                 } catch {
                   // Some proxies/backends return HTML even on 200; surface a readable error.
                   const preview = String(responseData || '').trim().slice(0, 500); // Increased slice to see more
-                  console.warn('[DEBUG] SERVER RAW HTML:', responseData);
+                  // console.warn('[DEBUG] SERVER RAW HTML:', responseData);
                   reject(
                     new ApiError(
                       preview.startsWith('<')
@@ -264,7 +264,7 @@ export class AppOperation {
                 parsed = JSON.parse(errorResponse || '{}');
               } catch {
                 const rawError = String(errorResponse || '').trim();
-                console.warn('[DEBUG] SERVER RAW HTML:', rawError);
+                // console.warn('[DEBUG] SERVER RAW HTML:', rawError);
                 // FORCE IT TO SHOW ON SCREEN SO THEY CAN SEE IT!
                 // Alert.alert("BACKEND HTML ERROR", rawError.slice(0, 1000));
 
@@ -281,12 +281,12 @@ export class AppOperation {
                 kind: classifyFailure(method, status),
               };
               if (uri.includes("user/login")) {
-                console.log("[Login][HTTP] user/login error", {
-                  httpStatus: status,
-                  url: uri,
-                  parsed,
-                  errData,
-                });
+                // console.log("[Login][HTTP] user/login error", {
+                  // httpStatus: status,
+                  // url: uri,
+                  // parsed,
+                  // errData,
+                // });
               }
               // Suppress known fallback 404 warnings to keep console clean
               const isFallbackEndpoint = uri.includes('withdrawal-coins') || uri.includes('deposit-coins') || uri.includes('credential_options') || uri.includes('passkey-withdrawal-challenge');
@@ -314,11 +314,11 @@ export class AppOperation {
           clearTimeout(timeoutId);
           // AbortError means timeout
           if (error?.name === 'AbortError') {
-            console.warn('[API] Request timed out:', uri);
+            // console.warn('[API] Request timed out:', uri);
             reject(new ApiError('Request timed out. Please check your connection.', classifyFailure(method)));
             return;
           }
-          console.warn('[API] Network error:', uri, error?.message);
+          // console.warn('[API] Network error:', uri, error?.message);
           const customError = this.getErrorMessageForResponse(error);
           reject(
             new ApiError(
@@ -342,7 +342,7 @@ export class AppOperation {
         message = parsed?.message || (typeof parsed?.error === 'string' ? parsed.error : undefined);
       }
     } catch (e) {
-      console.error("Get error message for response:", e);
+      // console.error("Get error message for response:", e);
     }
 
     switch (data?.code) {

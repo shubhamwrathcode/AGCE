@@ -446,16 +446,16 @@ export function KycFormProvider({ children }) {
       kycVerified,
       is_resubmission: isPartialRejectionLog && needsResubmission && validDocsLog.length > 0,
     };
-    console.log("[KYC Submit] Body (text + has_file flags; FormData sends real image files):", JSON.stringify(bodyLog, null, 2));
+    // console.log("[KYC Submit] Body (text + has_file flags; FormData sends real image files):", JSON.stringify(bodyLog, null, 2));
     try {
       const result = await dispatch(kycVerification(formData));
-      console.log("[KYC Submit] Result after dispatch:", result ? { success: result.success, message: result.message } : result);
+      // console.log("[KYC Submit] Result after dispatch:", result ? { success: result.success, message: result.message } : result);
       if (result?.success) {
         resetForm();
         onSuccess?.();
       }
     } catch (e) {
-      console.log("[KYC Submit] Error:", e?.message || e);
+      // console.log("[KYC Submit] Error:", e?.message || e);
     }
   };
 

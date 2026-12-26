@@ -32,7 +32,7 @@ class AppErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error("App render error", error, info?.componentStack);
+    // console.error("App render error", error, info?.componentStack);
     recordFirebaseError(error, "AppRenderError");
   }
 
@@ -122,7 +122,7 @@ const MainApp = () => {
 
   useEffect(() => {
     const sub = Linking.addEventListener("url", ({ url }) => {
-      if (__DEV__) console.log("[KYC] deep link url:", url);
+      if (__DEV__) { /* console.log("[KYC] deep link url:", url); */ }
       void handleAgceKycReturnUrl(url);
     });
     void Linking.getInitialURL().then((url) => {

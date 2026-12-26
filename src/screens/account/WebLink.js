@@ -16,7 +16,7 @@ const WebLink = () => {
   const url = route?.params?.data;
   const title = route?.params?.title;
   const webview = useRef();
-  console.log(route?.params, "title", title);
+  // console.log(route?.params, "title", title);
   return (
     <View style={{flex: 1}}>
         <View style={{backgroundColor: theme !== "Dark" ? colors.white : colors.white_fifteen, paddingHorizontal: 12, paddingVertical: 10,flexDirection: "row", justifyContent: "space-between", alignItems: "center"}}>

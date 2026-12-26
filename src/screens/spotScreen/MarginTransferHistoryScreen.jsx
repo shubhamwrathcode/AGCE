@@ -277,7 +277,7 @@ const MarginTransferHistoryScreen = () => {
       setHasMore(items.length >= LIMIT);
 
     } catch (e) {
-      console.log(e);
+      // console.log(e);
       if (!append) setData([]);
       setHasMore(false);
     } finally {

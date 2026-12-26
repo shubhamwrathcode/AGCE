@@ -246,7 +246,7 @@ const LoginTwoStepVerificationScreen = () => {
         setEmailVerification(n.email);
       }
     } catch (e) {
-      console.error('[Login2Step] syncSettings error:', e);
+      // console.error('[Login2Step] syncSettings error:', e);
       // silent fallback
     } finally {
       setLoadingSettings(false);

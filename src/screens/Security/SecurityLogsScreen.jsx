@@ -129,7 +129,7 @@ const SecurityLogsScreen = () => {
         setLoginRows([]);
       }
     } catch (error) {
-      console.log('Error fetching logins logs:', error);
+      // console.log('Error fetching logins logs:', error);
       setLoginRows([]);
     } finally {
       setLoading(false);
@@ -152,7 +152,7 @@ const SecurityLogsScreen = () => {
         setSettingsRows([]);
       }
     } catch (error) {
-      console.log('Error fetching security logs:', error);
+      // console.log('Error fetching security logs:', error);
       setSettingsRows([]);
     } finally {
       setLoading(false);

@@ -19,7 +19,7 @@ export default function useLanguage() {
         temp = e?.text ?? '';
       })
       .catch(er => {
-        console.log('err', er);
+        // console.log('err', er);
       });
     return temp;
   };

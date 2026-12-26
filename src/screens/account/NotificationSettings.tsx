@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import Clipboard from '@react-native-clipboard/clipboard';
+import messaging from '@react-native-firebase/messaging';
+import { FCM_TOKEN_KEY } from '../../helper/Constants';
 import { AppSafeAreaView, AppText, Toolbar, SEMI_BOLD, MEDIUM } from '../../shared';
 import { colors } from '../../theme/colors';
 import { universalPaddingHorizontalHigh, universalPaddingTop } from '../../theme/dimens';
@@ -90,6 +94,28 @@ const NotificationSettings = () => {
   const { colors: themeColors, isDark } = useTheme();
   const [settings, setSettings] = useState({ ...DEFAULT_NOTIFICATION_SETTINGS });
   const [hydrated, setHydrated] = useState(false);
+  const [fcmToken, setFcmToken] = useState('');
+  const [apnsToken, setApnsToken] = useState('');
+
+  const refreshPushDiagnostics = useCallback(async () => {
+    if (!__DEV__) return;
+    let savedToken = await AsyncStorage.getItem(FCM_TOKEN_KEY).catch(() => null);
+    if (!savedToken) {
+      savedToken = await messaging().getToken().catch(() => null);
+      if (savedToken) {
+        await AsyncStorage.setItem(FCM_TOKEN_KEY, savedToken);
+      }
+    }
+    setFcmToken(savedToken || '');
+    if (Platform.OS === 'ios') {
+      const currentApnsToken = await messaging().getAPNSToken().catch(() => null);
+      setApnsToken(currentApnsToken || '');
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshPushDiagnostics();
+  }, [refreshPushDiagnostics]);
 
   useEffect(() => {
     let cancelled = false;
@@ -200,6 +226,39 @@ const NotificationSettings = () => {
                 themeColors={themeColors}
               />
             </View>
+
+            {__DEV__ ? (
+              <View style={[styles.card, { backgroundColor: isDark ? colors.newThemeColor : colors.white, borderColor: isDark ? colors.themeElevationColor : colors.iconBgColor }]}>
+                <AppText weight={SEMI_BOLD} style={[styles.cardTitle, { color: themeColors.text }]}>Push Diagnostics</AppText>
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={() => {
+                    if (fcmToken) {
+                      Clipboard.setString(fcmToken);
+                      Toast.showWithGravity("FCM token copied.", Toast.SHORT, Toast.BOTTOM);
+                    }
+                  }}
+                  style={styles.tokenRow}
+                >
+                  <AppText weight={MEDIUM} style={{ color: themeColors.text }}>FCM token</AppText>
+                  <AppText style={[styles.tokenValue, { color: themeColors.secondaryText }]}>
+                    {fcmToken || "Not generated"}
+                  </AppText>
+                </TouchableOpacity>
+                {Platform.OS === 'ios' ? (
+                  <AppText style={[styles.infoText, { color: themeColors.secondaryText }]}>
+                    APNs: {apnsToken || "Not available"}
+                  </AppText>
+                ) : null}
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={() => void refreshPushDiagnostics()}
+                  style={styles.refreshButton}
+                >
+                  <AppText weight={MEDIUM} style={{ color: colors.white }}>Refresh Token</AppText>
+                </TouchableOpacity>
+              </View>
+            ) : null}
           </>
         )}
       </ScrollView>

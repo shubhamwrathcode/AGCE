@@ -84,7 +84,7 @@ const AuthLoading = () => {
       const customerToken = await AsyncStorage.getItem(USER_TOKEN_KEY);
       customerToken ? success() : onnFail();
     } catch (e) {
-      console.log(e);
+      // console.log(e);
     }
   };
 
@@ -100,7 +100,7 @@ const AuthLoading = () => {
         dispatch(setSelectedLanguage(language));
       }
     } catch (e) {
-      console.log(e);
+      // console.log(e);
     }
   };
 
@@ -108,7 +108,7 @@ const AuthLoading = () => {
     if (appVersion?.apk) {
       const apkDownloadUrl = BASE_URL + appVersion.apk;
       Linking.openURL(apkDownloadUrl).catch((error) => {
-        console.error("Error opening download link:", error);
+        // console.error("Error opening download link:", error);
       });
     }
   };
@@ -135,7 +135,7 @@ const AuthLoading = () => {
         shutterColor={SPLASH_BG}
         onEnd={() => setVideoDone(true)}
         onError={(e) => {
-          console.log('Splash video error', e);
+          // console.log('Splash video error', e);
           setVideoDone(true);
         }}
       />

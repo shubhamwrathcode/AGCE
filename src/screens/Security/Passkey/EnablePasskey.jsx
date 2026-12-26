@@ -52,7 +52,7 @@ const EnablePasskey = ({ route, navigation }) => {
   const refreshLocalDeviceMap = useCallback(async () => {
     const map = await getLocalPasskeyDeviceInfoMap();
     setLocalDeviceMap(map);
-    console.log('[Passkey][LocalCache] loaded map:', map);
+    // console.log('[Passkey][LocalCache] loaded map:', map);
     return map;
   }, []);
 
@@ -72,22 +72,22 @@ const EnablePasskey = ({ route, navigation }) => {
     try {
       setLoadingPasskeys(true);
       const res = await dispatch(getPasskeyList());
-      console.log('[Passkey][List] API response:', JSON.stringify(res, null, 2));
+      // console.log('[Passkey][List] API response:', JSON.stringify(res, null, 2));
       if (res?.success) {
         const list = res.data?.passkeys || [];
         await repairUncachedWeakPasskeys(list);
         const merged = await mergePasskeyListWithLocalDeviceInfo(list);
-        console.log('[Passkey][List] deviceInfo per passkey (after local merge):', merged.map((pk) => ({
-          id: pk._id || pk.id,
-          name: pk.name,
-          deviceInfo: pk.deviceInfo,
-          createdAt: pk.createdAt,
-        })));
+        // console.log('[Passkey][List] deviceInfo per passkey (after local merge):', merged.map((pk) => ({
+          // id: pk._id || pk.id,
+          // name: pk.name,
+          // deviceInfo: pk.deviceInfo,
+          // createdAt: pk.createdAt,
+        // })));
         setPasskeys(merged);
         await refreshLocalDeviceMap();
       }
     } catch (err) {
-      console.log('[Passkey][List] fetch error:', err);
+      // console.log('[Passkey][List] fetch error:', err);
     } finally {
       setLoadingPasskeys(false);
     }
@@ -125,9 +125,9 @@ const EnablePasskey = ({ route, navigation }) => {
         const executeDelete = async () => {
           try {
             setIsDeleting(true);
-            console.log(`[DEBUG][EnablePasskey] Callback delete triggering for ID: ${deletePasskeyId} with method: ${verifyMethod}`);
+            // console.log(`[DEBUG][EnablePasskey] Callback delete triggering for ID: ${deletePasskeyId} with method: ${verifyMethod}`);
             const success = await dispatch(deletePasskey(deletePasskeyId, verifyMethod, code, null));
-            console.log('[DEBUG][EnablePasskey] Callback delete result:', success);
+            // console.log('[DEBUG][EnablePasskey] Callback delete result:', success);
 
             // Clear navigation parameters in all cases to prevent repeated delete triggers
             navigation.setParams({
@@ -142,7 +142,7 @@ const EnablePasskey = ({ route, navigation }) => {
               fetchPasskeys();
             }
           } catch (error) {
-            console.warn('[Passkey] Deletion callback error:', error);
+            // console.warn('[Passkey] Deletion callback error:', error);
           } finally {
             setIsDeleting(false);
           }
@@ -205,11 +205,11 @@ const EnablePasskey = ({ route, navigation }) => {
 
   // Add/Register Passkey Flow
   const handleAddPasskey = async () => {
-    console.log('[Passkey][Add] ========== START ==========');
-    console.log('[Passkey][Add] platform:', Platform.OS, 'supported:', passkeySupported, 'activeSecurityCount:', activeSecurityCount, 'existingPasskeys:', passkeys.length);
+    // console.log('[Passkey][Add] ========== START ==========');
+    // console.log('[Passkey][Add] platform:', Platform.OS, 'supported:', passkeySupported, 'activeSecurityCount:', activeSecurityCount, 'existingPasskeys:', passkeys.length);
 
     if (!passkeySupported) {
-      console.log('[Passkey][Add] ABORT: device does not support passkeys');
+      // console.log('[Passkey][Add] ABORT: device does not support passkeys');
       showError('Passkeys are not supported on this device');
       return;
     }
@@ -217,11 +217,11 @@ const EnablePasskey = ({ route, navigation }) => {
     if (activeSecurityCount >= 2) {
       try {
         setIsCreating(true);
-        console.log('[Passkey][Add] step1: fetching registration options...');
+        // console.log('[Passkey][Add] step1: fetching registration options...');
         const optionsResult = await dispatch(getPasskeyRegistrationOptions());
-        console.log('[Passkey][Add] step1 optionsResult:', JSON.stringify(optionsResult, null, 2));
+        // console.log('[Passkey][Add] step1 optionsResult:', JSON.stringify(optionsResult, null, 2));
         if (!optionsResult) {
-          console.log('[Passkey][Add] ABORT: optionsResult null/failed');
+          // console.log('[Passkey][Add] ABORT: optionsResult null/failed');
           return;
         }
 
@@ -251,29 +251,29 @@ const EnablePasskey = ({ route, navigation }) => {
 
         };
 
-        console.log('[Passkey][Add] step2: native create request:', JSON.stringify({
-          challenge: request.challenge,
-          rp: request.rp,
-          user: request.user,
-          pubKeyCredParams: request.pubKeyCredParams,
-          authenticatorSelection: request.authenticatorSelection,
-          timeout: request.timeout,
-          attestation: request.attestation,
-          rpIdConstant: PASSKEY_RP_ID,
-        }, null, 2));
+        // console.log('[Passkey][Add] step2: native create request:', JSON.stringify({
+          // challenge: request.challenge,
+          // rp: request.rp,
+          // user: request.user,
+          // pubKeyCredParams: request.pubKeyCredParams,
+          // authenticatorSelection: request.authenticatorSelection,
+          // timeout: request.timeout,
+          // attestation: request.attestation,
+          // rpIdConstant: PASSKEY_RP_ID,
+        // }, null, 2));
 
         if (Platform.OS === 'ios') {
-          console.log('[Passkey][Add] step2b: iOS — clearing loader + waiting before native prompt');
+          // console.log('[Passkey][Add] step2b: iOS — clearing loader + waiting before native prompt');
           dispatch(setLoading(false));
           await waitForPasskeyNativePrompt();
         }
 
-        console.log('[Passkey][Add] step3: calling getNativePasskeyRegistration...');
+        // console.log('[Passkey][Add] step3: calling getNativePasskeyRegistration...');
         const passkeyResponse = await getNativePasskeyRegistration(request);
-        console.log('[Passkey][Add] step3 native response:', JSON.stringify(passkeyResponse, null, 2));
+        // console.log('[Passkey][Add] step3 native response:', JSON.stringify(passkeyResponse, null, 2));
 
         if (!passkeyResponse) {
-          console.log('[Passkey][Add] ABORT: native response empty/null');
+          // console.log('[Passkey][Add] ABORT: native response empty/null');
           return;
         }
 
@@ -281,21 +281,21 @@ const EnablePasskey = ({ route, navigation }) => {
         const projectName = 'Arab Global Exchange';
         const defaultName = emailId ? `${projectName} - ${emailId.split('@')[0]}` : `${projectName} Passkey`;
         const deviceInfo = getMobilePasskeyDeviceInfo();
-        console.log('[Passkey][Add] step4: verify starting', { defaultName, deviceInfo, emailId: emailId ? `${emailId.slice(0, 3)}***` : '' });
+        // console.log('[Passkey][Add] step4: verify starting', { defaultName, deviceInfo, emailId: emailId ? `${emailId.slice(0, 3)}***` : '' });
 
         const verifyResult = await dispatch(verifyPasskeyRegistration(passkeyResponse, defaultName));
-        console.log('[Passkey][Add] step4 verifyResult:', JSON.stringify(verifyResult, null, 2));
+        // console.log('[Passkey][Add] step4 verifyResult:', JSON.stringify(verifyResult, null, 2));
 
         if (isVerifyPasskeyRegistrationSuccess(verifyResult)) {
-          console.log('[Passkey][Add] step5: verify SUCCESS');
+          // console.log('[Passkey][Add] step5: verify SUCCESS');
           let passkeyId = extractPasskeyIdFromVerifyResult(verifyResult);
-          console.log('[Passkey][Add] step5 passkeyId from verify:', passkeyId);
+          // console.log('[Passkey][Add] step5 passkeyId from verify:', passkeyId);
 
           if (!passkeyId) {
             const listRes = await dispatch(getPasskeyList());
             const list = listRes?.data?.passkeys || [];
             passkeyId = findNewestPasskeyId(list);
-            console.log('[Passkey][Add] step5 passkeyId from list (newest):', passkeyId, 'listLen:', list.length);
+            // console.log('[Passkey][Add] step5 passkeyId from list (newest):', passkeyId, 'listLen:', list.length);
           }
 
           if (passkeyId) {
@@ -310,63 +310,63 @@ const EnablePasskey = ({ route, navigation }) => {
                 return id === String(passkeyId) ? { ...pk, deviceInfo } : pk;
               }),
             );
-            console.log('[Passkey][Add] step6: local deviceInfo saved', passkeyId, deviceInfo);
+            // console.log('[Passkey][Add] step6: local deviceInfo saved', passkeyId, deviceInfo);
           } else {
-            console.log('[Passkey][Add] step6: WARN could not resolve passkeyId — list refresh only');
+            // console.log('[Passkey][Add] step6: WARN could not resolve passkeyId — list refresh only');
           }
 
           await dispatch(getUserProfile());
           await fetchPasskeys();
-          console.log('[Passkey][Add] ========== SUCCESS DONE ==========');
+          // console.log('[Passkey][Add] ========== SUCCESS DONE ==========');
         } else {
-          console.log('[Passkey][Add] step5: verify FAILED / not success', verifyResult);
+          // console.log('[Passkey][Add] step5: verify FAILED / not success', verifyResult);
         }
       } catch (error) {
-        console.log('[Passkey][Add] ========== CATCH ERROR ==========');
-        console.log('[Passkey][Add] error.name:', error?.name);
-        console.log('[Passkey][Add] error.message:', error?.message);
-        console.log('[Passkey][Add] error.error:', error?.error);
-        console.log('[Passkey][Add] error.code:', error?.code);
-        console.log('[Passkey][Add] error.stack:', error?.stack);
+        // console.log('[Passkey][Add] ========== CATCH ERROR ==========');
+        // console.log('[Passkey][Add] error.name:', error?.name);
+        // console.log('[Passkey][Add] error.message:', error?.message);
+        // console.log('[Passkey][Add] error.error:', error?.error);
+        // console.log('[Passkey][Add] error.code:', error?.code);
+        // console.log('[Passkey][Add] error.stack:', error?.stack);
         try {
-          console.log('[Passkey][Add] error JSON:', JSON.stringify(error, Object.getOwnPropertyNames(error || {}), 2));
+          // console.log('[Passkey][Add] error JSON:', JSON.stringify(error, Object.getOwnPropertyNames(error || {}), 2));
         } catch (e) {
-          console.log('[Passkey][Add] error stringify failed:', e);
+          // console.log('[Passkey][Add] error stringify failed:', e);
         }
-        console.warn('[Passkey][Add] Registration error object:', error);
+        // console.warn('[Passkey][Add] Registration error object:', error);
 
         const msg = String(error?.message ?? error?.error ?? '');
         if (error?.name === 'NotAllowedError' || /cancelled|cancel/i.test(msg)) {
-          console.log('[Passkey][Add] mapped: cancelled');
+          // console.log('[Passkey][Add] mapped: cancelled');
           showError('Registration was cancelled');
         } else if (error?.name === 'InvalidStateError') {
-          console.log('[Passkey][Add] mapped: already registered');
+          // console.log('[Passkey][Add] mapped: already registered');
           showError('This passkey is already registered on this device.');
         } else if (Platform.OS === 'ios' && isPasskeyAssociatedDomainError(error)) {
-          console.log('[Passkey][Add] mapped: associated domain error');
+          // console.log('[Passkey][Add] mapped: associated domain error');
           showError(
             'Passkey is not available on this iPhone yet. Host apple-app-site-association on arabglobal.ae, then try again.',
           );
         } else if (isPasskeyNoCredentialsError(error)) {
-          console.log('[Passkey][Add] mapped: no credentials (likely release SHA missing from assetlinks / AASA)');
+          // console.log('[Passkey][Add] mapped: no credentials (likely release SHA missing from assetlinks / AASA)');
           showError(
             Platform.OS === 'android'
               ? 'Passkey failed on this build. Release signing SHA must be in arabglobal.ae/.well-known/assetlinks.json (Play Store builds need the Play App signing key fingerprint).'
               : 'No passkey credentials returned. Check apple-app-site-association for this app Team ID.',
           );
         } else {
-          console.log('[Passkey][Add] mapped: generic failure');
+          // console.log('[Passkey][Add] mapped: generic failure');
           showError(error?.message || 'Failed to create passkey');
         }
       } finally {
         setIsCreating(false);
-        console.log('[Passkey][Add] finally: isCreating=false');
+        // console.log('[Passkey][Add] finally: isCreating=false');
       }
       return;
     }
 
     // If fewer than 2 active factors, trigger risk warning bottom sheet
-    console.log('[Passkey][Add] blocked: need 2 security factors — showing risk modal. activeSecurityCount=', activeSecurityCount);
+    // console.log('[Passkey][Add] blocked: need 2 security factors — showing risk modal. activeSecurityCount=', activeSecurityCount);
     setRiskModalVisible(true);
   };
 
@@ -377,26 +377,26 @@ const EnablePasskey = ({ route, navigation }) => {
   };
 
   const handleConfirmDelete = async () => {
-    console.log('[DEBUG][EnablePasskey] handleConfirmDelete called');
+    // console.log('[DEBUG][EnablePasskey] handleConfirmDelete called');
     if (!selectedPasskey) {
-      console.log('[DEBUG][EnablePasskey] No selectedPasskey found, exiting delete flow');
+      // console.log('[DEBUG][EnablePasskey] No selectedPasskey found, exiting delete flow');
       return;
     }
-    console.log('[DEBUG][EnablePasskey] Target passkey to delete:', JSON.stringify(selectedPasskey));
+    // console.log('[DEBUG][EnablePasskey] Target passkey to delete:', JSON.stringify(selectedPasskey));
     try {
       setIsDeleting(true);
       const signId = userData?.emailId || userData?.email_id || userData?.mobileNumber || userData?.mobile_number;
-      console.log('[DEBUG][EnablePasskey] Verification signId identifier:', signId);
+      // console.log('[DEBUG][EnablePasskey] Verification signId identifier:', signId);
       if (!signId) {
-        console.log('[DEBUG][EnablePasskey] No verification identifier found in userData, exiting');
+        // console.log('[DEBUG][EnablePasskey] No verification identifier found in userData, exiting');
         showError('No verification identifier found');
         return;
       }
 
       // 1. Verify identity with passkey (WebAuthn) or biometric fallback
-      console.log('[DEBUG][EnablePasskey] Dispatching verifySecurityPasskey...');
+      // console.log('[DEBUG][EnablePasskey] Dispatching verifySecurityPasskey...');
       const result = await dispatch(verifySecurityPasskey(signId, true));
-      console.log('[DEBUG][EnablePasskey] verifySecurityPasskey result:', result);
+      // console.log('[DEBUG][EnablePasskey] verifySecurityPasskey result:', result);
 
       // On Android, if Credential Manager fails but biometric succeeds,
       // verifySecurityPasskey returns 'BIOMETRIC_VERIFIED'.
@@ -424,30 +424,30 @@ const EnablePasskey = ({ route, navigation }) => {
       }
 
       const userId = result;
-      console.log('[DEBUG][EnablePasskey] userId:', userId);
+      // console.log('[DEBUG][EnablePasskey] userId:', userId);
 
       if (!userId) {
-        console.log('[DEBUG][EnablePasskey] Verification failed or cancelled by user, aborting deletion');
+        // console.log('[DEBUG][EnablePasskey] Verification failed or cancelled by user, aborting deletion');
         return;
       }
 
       // 2. Perform delete passkey API request
-      console.log('[DEBUG][EnablePasskey] Calling deletePasskey API for ID:', selectedPasskey._id);
+      // console.log('[DEBUG][EnablePasskey] Calling deletePasskey API for ID:', selectedPasskey._id);
       const success = await dispatch(deletePasskey(selectedPasskey._id, 'passkey', null, userId));
-      console.log('[DEBUG][EnablePasskey] deletePasskey API response success status:', success);
+      // console.log('[DEBUG][EnablePasskey] deletePasskey API response success status:', success);
       if (success) {
         setDeleteModalVisible(false);
         setSelectedPasskey(null);
         fetchPasskeys();
-        console.log('[DEBUG][EnablePasskey] Passkey successfully deleted, UI refreshed');
+        // console.log('[DEBUG][EnablePasskey] Passkey successfully deleted, UI refreshed');
       }
     } catch (error) {
-      console.log('[DEBUG][EnablePasskey] Error caught in handleConfirmDelete:', error);
-      console.warn('[Passkey] Delete failed:', error);
+      // console.log('[DEBUG][EnablePasskey] Error caught in handleConfirmDelete:', error);
+      // console.warn('[Passkey] Delete failed:', error);
       showError(error?.message || 'Something went wrong');
     } finally {
       setIsDeleting(false);
-      console.log('[DEBUG][EnablePasskey] handleConfirmDelete flow finished');
+      // console.log('[DEBUG][EnablePasskey] handleConfirmDelete flow finished');
     }
   };
 

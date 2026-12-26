@@ -31,7 +31,7 @@ const CoinDetailChart = () => {
   const favoriteArray = useAppSelector(state => state.home.favorites);
   const [isFavorite, setIsFavorite] = useState(false);
   const webview = React.useRef(null);
-  console.log(base_currency,quote_currency, "chart");
+  // console.log(base_currency,quote_currency, "chart");
   let _url = `http://103.175.163.162:5117/chart/${base_currency}_${quote_currency}`;
 
   //   const iframeStyle = `

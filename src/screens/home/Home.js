@@ -223,13 +223,13 @@ const Home = () => {
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = useCallback(() => {
-    console.log("Pull to refresh triggered! Fetching latest home data...");
+    // console.log("Pull to refresh triggered! Fetching latest home data...");
     setRefreshing(true);
     requestMarketData();
     fetchHomeData();
     setTimeout(() => {
       setRefreshing(false);
-      console.log("Refresh Complete.");
+      // console.log("Refresh Complete.");
     }, 1000);
   }, [fetchHomeData, requestMarketData]);
 

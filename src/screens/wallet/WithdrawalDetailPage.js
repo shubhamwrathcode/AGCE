@@ -212,7 +212,7 @@ export default function WithdrawalDetailPage() {
   const route = useRoute();
   const { colors: themeColors, isDark } = useTheme();
   const { item, isAddress } = route.params || {};
-  console.log("My Item here",item)
+  // console.log("My Item here",item)
 
   const dispatch = useDispatch();
   const [cancelBusy, setCancelBusy] = useState(false);

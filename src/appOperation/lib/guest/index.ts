@@ -40,8 +40,8 @@ export default (appOperation: AppOperation) => ({
     const ref = String(data.referralCode || '').trim();
     if (purposeNorm === 'signup' && ref) params.referralCode = ref;
     
-    console.log("====== ACTUAL API PAYLOAD SENT TO SERVER ======");
-    console.log(JSON.stringify(params, null, 2));
+    // console.log("====== ACTUAL API PAYLOAD SENT TO SERVER ======");
+    // console.log(JSON.stringify(params, null, 2));
     
     return appOperation.post('user/check-signup-email', params, GUEST_TYPE);
   },
@@ -107,14 +107,14 @@ export default (appOperation: AppOperation) => ({
     };
     const headers: Record<string, string> = {};
     if (meta?.userAgent) headers['User-Agent'] = meta.userAgent;
-    console.warn('[Passkey][HTTP][REQUEST] security/passkey/auth/verify', {
-      signId,
-      clientType: body.clientType,
-      platform: body.platform,
-      credentialKeys: credential && typeof credential === 'object' ? Object.keys(credential as object) : [],
-    });
+    // console.warn('[Passkey][HTTP][REQUEST] security/passkey/auth/verify', {
+      // signId,
+      // clientType: body.clientType,
+      // platform: body.platform,
+      // credentialKeys: credential && typeof credential === 'object' ? Object.keys(credential as object) : [],
+    // });
     try {
-      console.warn('[Passkey][HTTP][REQUEST][body]', JSON.stringify(body, null, 2));
+      // console.warn('[Passkey][HTTP][REQUEST][body]', JSON.stringify(body, null, 2));
     } catch {
       // ignore stringify errors
     }

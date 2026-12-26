@@ -55,8 +55,8 @@ import { setFuturesPairs } from "../../slices/homeSlice";
 import { fontFamilyMedium } from "../../theme/typography";
 import WebView from "react-native-webview";
 import { CHART_WEB_BASE_URL } from "../../helper/Constants";
-import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
-import { signInGoogleAccount } from "../../helper/googleSignIn";
+import { statusCodes } from "@react-native-google-signin/google-signin";
+import { getGoogleAuthToken, signInGoogleAccount } from "../../helper/googleSignIn";
 import { googleLogin } from "../../actions/authActions";
 import { setLoading } from "../../slices/authSlice";
 import { showError } from "../../helper/logger";
@@ -321,21 +321,21 @@ const Welcome = () => {
   const onGoogle = async () => {
     if (isGoogleSignInInProgress) return;
     try {
-      console.log("Starting Google Sign-In...");
+      // console.log("Starting Google Sign-In...");
       setIsGoogleSignInInProgress(true);
       dispatch(setLoading(true));
 
       const account = await signInGoogleAccount();
-      const tokens = await GoogleSignin.getTokens();
+      const token = await getGoogleAuthToken(account);
 
       let data = {
-        Token: tokens?.accessToken || tokens?.idToken || account?.data?.idToken,
+        Token: token,
         type: 'google',
       };
 
       dispatch(googleLogin(data));
     } catch (error) {
-      console.warn("Google Sign In Error:", error?.code, error?.message, error);
+      // console.warn("Google Sign In Error:", error?.code, error?.message, error);
       if (
         typeof error === "object" &&
         error !== null &&
@@ -380,18 +380,18 @@ const Welcome = () => {
       const apple = await performAppleSignIn();
       if (attempt !== appleAttemptRef.current) return;
       const data = buildAppleThirdPartyBody(apple);
-      console.log("[Welcome] Apple third-party-login payload", {
-        type: data.type,
-        codeLength: data.code?.length,
-        tokenLength: data.Token?.length,
-      });
+      // console.log("[Welcome] Apple third-party-login payload", {
+        // type: data.type,
+        // codeLength: data.code?.length,
+        // tokenLength: data.Token?.length,
+      // });
       await dispatch(googleLogin(data));
     } catch (error) {
       if (attempt !== appleAttemptRef.current || isAppleSignInSuperseded(error)) {
         superseded = true;
         return;
       }
-      console.warn("[Welcome] Apple Sign-In Error:", error?.code, error?.message, error);
+      // console.warn("[Welcome] Apple Sign-In Error:", error?.code, error?.message, error);
       if (isAppleSignInCancelled(error)) {
         showError("Apple Sign-In was cancelled");
         return;

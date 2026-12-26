@@ -123,7 +123,7 @@ const Launchpad = () => {
         setProjects([]);
       }
     } catch (e) {
-      console.log('Launchpad error', e);
+      // console.log('Launchpad error', e);
       setProjects([]);
     } finally {
       setLoading(false);

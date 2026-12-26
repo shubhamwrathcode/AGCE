@@ -17,7 +17,7 @@ export function configureGoogleSignIn() {
     });
     configured = true;
   } catch (e) {
-    console.warn('GoogleSignin.configure error', e);
+    // console.warn('GoogleSignin.configure error', e);
   }
 }
 
@@ -39,7 +39,7 @@ export async function signInGoogleAccount() {
     try {
       await GoogleSignin.signOut();
     } catch (e) {
-      console.warn('[Google Sign-In] signOut before account picker failed', e);
+      // console.warn('[Google Sign-In] signOut before account picker failed', e);
     }
   }
   const account = await GoogleSignin.signIn();
@@ -49,4 +49,19 @@ export async function signInGoogleAccount() {
     throw error;
   }
   return account;
+}
+
+/**
+ * Token sent to the backend. The access token comes first, as in the original
+ * login flow; the ID token is only a fallback when Google returns no access token.
+ */
+export async function getGoogleAuthToken(
+  account: Awaited<ReturnType<typeof signInGoogleAccount>>,
+): Promise<string> {
+  const tokens = await GoogleSignin.getTokens();
+  const token = tokens?.accessToken || tokens?.idToken || account?.data?.idToken;
+  if (!token) {
+    throw new Error('Google did not return a sign-in token. Please try again.');
+  }
+  return token;
 }

@@ -73,7 +73,7 @@ const CloseAccountReasonScreen = () => {
               setEstimatedTotalBtc(raw);
             }
           })
-          .catch(e => console.log('Error fetching portfolio:', e))
+          .catch(e => { /* console.log('Error fetching portfolio:', e) */ })
           .finally(() => setWalletTotalLoading(false));
 
         // Fetch enabled security verification methods
@@ -93,7 +93,7 @@ const CloseAccountReasonScreen = () => {
           });
         }
       } catch (err) {
-        console.log('Error in mount fetch:', err);
+        // console.log('Error in mount fetch:', err);
       } finally {
         setMethodsLoading(false);
       }

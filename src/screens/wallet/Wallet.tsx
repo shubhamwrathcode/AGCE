@@ -100,7 +100,7 @@ const Wallet = () => {
     // setIndex(0);
   }, [isFocus]);
 
-  console.log(userWallet, "userWallet");
+  // console.log(userWallet, "userWallet");
   return (
     <AppSafeAreaView source={HomeBg}>
       {/* <KeyBoardAware style={commonStyles.paddingR}> */}

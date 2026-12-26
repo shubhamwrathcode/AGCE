@@ -47,7 +47,7 @@ const DisableAccountScreen = () => {
           });
         }
       } catch (err) {
-        console.log('Error fetching security methods:', err);
+        // console.log('Error fetching security methods:', err);
       } finally {
         setMethodsLoading(false);
       }

@@ -159,7 +159,7 @@ const TicketScreen = () => {
         });
       }
     } catch (error) {
-      console.log('Image picker error:', error);
+      // console.log('Image picker error:', error);
     }
   };
 

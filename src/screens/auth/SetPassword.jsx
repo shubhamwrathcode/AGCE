@@ -178,16 +178,16 @@ const SetPassword = () => {
     }
 
     if (__DEV__) {
-      console.log("[Register] signup payload", {
-        signupType,
-        email: signupType === "email" ? String(signUpId).trim() : undefined,
-        phone: signupType === "phone" ? +signUpId : undefined,
-        country_code: signupType === "phone"
-          ? (countryCode?.[0] ? `+${countryCode[0]}` : "+91")
-          : undefined,
-        referral_code: referCode || undefined,
-        hasCaptchaToken: !!token,
-      });
+      // console.log("[Register] signup payload", {
+        // signupType,
+        // email: signupType === "email" ? String(signUpId).trim() : undefined,
+        // phone: signupType === "phone" ? +signUpId : undefined,
+        // country_code: signupType === "phone"
+          // ? (countryCode?.[0] ? `+${countryCode[0]}` : "+91")
+          // : undefined,
+        // referral_code: referCode || undefined,
+        // hasCaptchaToken: !!token,
+      // });
     }
 
     if (signupType === "email") {

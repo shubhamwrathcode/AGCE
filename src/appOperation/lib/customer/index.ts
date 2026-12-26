@@ -738,7 +738,7 @@ export default (appOperation: AppOperation) => ({
       side: data?.side,
     };
 
-    console.log("🚀 [ADJUST MARGIN] STARTING API CALL ===", { incoming: data, normalizedPayload: payload });
+    // console.log("🚀 [ADJUST MARGIN] STARTING API CALL ===", { incoming: data, normalizedPayload: payload });
 
     const endpoints = [
       'futures/isolated-margin',
@@ -753,23 +753,23 @@ export default (appOperation: AppOperation) => ({
     let lastError: any = null;
     for (const ep of endpoints) {
       try {
-        console.log(`📡 [ADJUST MARGIN] Trying endpoint: ${ep}...`);
+        // console.log(`📡 [ADJUST MARGIN] Trying endpoint: ${ep}...`);
         const res = await appOperation.post(ep, payload, CUSTOMER_TYPE);
-        console.log(`✅ [ADJUST MARGIN] Endpoint ${ep} SUCCESS response:`, res);
+        // console.log(`✅ [ADJUST MARGIN] Endpoint ${ep} SUCCESS response:`, res);
         if (res && (res.success || res.status === 200 || res.code === 200 || res.data)) {
           return res;
         }
       } catch (e: any) {
         lastError = e;
         const msg = String(e?.message || '');
-        console.log(`❌ [ADJUST MARGIN] Endpoint ${ep} FAILED:`, { code: e?.code, message: msg, error: e });
+        // console.log(`❌ [ADJUST MARGIN] Endpoint ${ep} FAILED:`, { code: e?.code, message: msg, error: e });
         // If it's a real business error (e.g. insufficient margin, invalid amount), stop and return it
         if (!msg.includes('HTML') && !msg.includes('404') && e?.code !== 404) {
           return e;
         }
       }
     }
-    console.log("⚠️ [ADJUST MARGIN] All candidate endpoints failed. Last error:", lastError);
+    // console.log("⚠️ [ADJUST MARGIN] All candidate endpoints failed. Last error:", lastError);
     return lastError || { success: false, message: 'Server endpoint for adjust margin is not configured.' };
   },
   futuresOpenPositions: (params: { symbol?: string; skip?: number; limit?: number } = {}) => {
@@ -974,16 +974,16 @@ export default (appOperation: AppOperation) => ({
     }
     const userAgent = getMobilePasskeyUserAgent();
 
-    console.log('[Passkey][API] POST security/passkey/register/verify', {
-      name,
-      deviceInfo: body.deviceInfo,
-      browser: body.browser,
-      os: body.os,
-      clientType: body.clientType,
-      platform: body.platform,
-      userAgent,
-      credentialKeys: credential && typeof credential === 'object' ? Object.keys(credential as object) : [],
-    });
+    // console.log('[Passkey][API] POST security/passkey/register/verify', {
+      // name,
+      // deviceInfo: body.deviceInfo,
+      // browser: body.browser,
+      // os: body.os,
+      // clientType: body.clientType,
+      // platform: body.platform,
+      // userAgent,
+      // credentialKeys: credential && typeof credential === 'object' ? Object.keys(credential as object) : [],
+    // });
 
     return appOperation.post(
       'security/passkey/register/verify',

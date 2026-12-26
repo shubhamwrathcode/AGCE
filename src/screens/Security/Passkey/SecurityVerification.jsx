@@ -56,7 +56,7 @@ const SecurityVerification = ({ route }) => {
           setPasskeys(res.data?.passkeys || []);
         }
       } catch (err) {
-        console.warn('[SecurityVerification] Error fetching passkeys:', err);
+        // console.warn('[SecurityVerification] Error fetching passkeys:', err);
       }
     };
     fetchPasskeys();
@@ -295,7 +295,7 @@ const SecurityVerification = ({ route }) => {
         }
       }
     } catch (err) {
-      console.warn('[SecurityVerification] Passkey verification failed:', err);
+      // console.warn('[SecurityVerification] Passkey verification failed:', err);
       fallbackToOtpMethod();
     } finally {
       setIsSubmitting(false);
@@ -669,7 +669,7 @@ const SecurityVerification = ({ route }) => {
                 }
               }
             } catch (err) {
-              console.warn('[SecurityVerification] Passkey verification failed:', err);
+              // console.warn('[SecurityVerification] Passkey verification failed:', err);
               fallbackToOtpMethod();
             } finally {
               setIsSubmitting(false);

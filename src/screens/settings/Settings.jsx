@@ -215,7 +215,7 @@ const SettingsScreen = () => {
       compressImageQuality: 1,
     }).then((image) => {
       uploadProfilePic(image);
-    }).catch((error) => console.log(error));
+    }).catch((error) => { /* console.log(error) */ });
   };
 
   const onPressGallery = () => {
@@ -226,7 +226,7 @@ const SettingsScreen = () => {
       compressImageQuality: 1,
     }).then((image) => {
       uploadProfilePic(image);
-    }).catch((error) => console.log(error));
+    }).catch((error) => { /* console.log(error) */ });
   };
 
   const uploadProfilePic = (image) => {

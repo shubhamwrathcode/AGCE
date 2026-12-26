@@ -142,7 +142,7 @@ const FutureHistoryScreen = () => {
       }
     } catch (e) {
       if (gen !== historyFetchGenRef.current.openOrders) return;
-      console.warn("fetchFuturesOpenOrders err:", e);
+      // console.warn("fetchFuturesOpenOrders err:", e);
     } finally {
       if (gen === historyFetchGenRef.current.openOrders) {
         setLoadingOpenOrders(false);
@@ -162,7 +162,7 @@ const FutureHistoryScreen = () => {
       }
     } catch (e) {
       if (gen !== historyFetchGenRef.current.orderHistory) return;
-      console.warn("fetchFuturesOrderHistory err:", e);
+      // console.warn("fetchFuturesOrderHistory err:", e);
     } finally {
       if (gen === historyFetchGenRef.current.orderHistory) {
         setLoadingOrderHistory(false);
@@ -193,7 +193,7 @@ const FutureHistoryScreen = () => {
       }
     } catch (e) {
       if (gen !== historyFetchGenRef.current.tradeHistory) return;
-      console.warn("fetchFuturesTradeHistory err:", e);
+      // console.warn("fetchFuturesTradeHistory err:", e);
     } finally {
       if (gen === historyFetchGenRef.current.tradeHistory) {
         setLoadingTradeHistory(false);
@@ -213,7 +213,7 @@ const FutureHistoryScreen = () => {
       }
     } catch (e) {
       if (gen !== historyFetchGenRef.current.transactionHistory) return;
-      console.warn("fetchFuturesTransactionHistory err:", e);
+      // console.warn("fetchFuturesTransactionHistory err:", e);
     } finally {
       if (gen === historyFetchGenRef.current.transactionHistory) {
         setLoadingTransactionHistory(false);

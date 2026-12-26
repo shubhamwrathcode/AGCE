@@ -29,7 +29,7 @@ const AddWithdrawalAddressVerification = ({
   setSatoshiDepositLoading,
   setSaveAddrStep
 }) => {
-  console.warn("[UI] Whitelist Data::", JSON.stringify(saveAddrWhitelistData, null, 2));
+  // console.warn("[UI] Whitelist Data::", JSON.stringify(saveAddrWhitelistData, null, 2));
   if (saveAddrStep !== "otp" && saveAddrStep !== "satoshi" && saveAddrStep !== "metamask") return null;
 
   const email = userData?.emailId || "";
@@ -43,7 +43,7 @@ const AddWithdrawalAddressVerification = ({
         setSaveAddrOtp(content);
       }
     } catch (e) {
-      console.warn("Paste failed", e);
+      // console.warn("Paste failed", e);
     }
   };
   const handleCopyAddress = () => {

@@ -572,7 +572,7 @@ const KycCompleted = ({ isKyb }) => {
 function shouldCloseDiditKycWebView(url) {
   if (!url || typeof url !== "string") return false;
   const u = url.toLowerCase();
-  console.log("[KYC WebView URL Check]:", u);
+  // console.log("[KYC WebView URL Check]:", u);
   if (u.startsWith("agce://")) return true;
 
   const closePatterns = [
@@ -589,7 +589,7 @@ function shouldCloseDiditKycWebView(url) {
     "/kyc/submitted"
   ];
   const shouldClose = closePatterns.some((p) => u.includes(p));
-  if (shouldClose) console.log("[KYC WebView] Match found! Closing modal for URL:", u);
+  if (shouldClose) { /* console.log("[KYC WebView] Match found! Closing modal for URL:", u); */ }
   return shouldClose;
 }
 
@@ -693,17 +693,17 @@ const KycStatus = ({ route }) => {
     (url) => {
       if (!url) return;
       const u = url.toLowerCase();
-      console.log("[KYC tryFinishDiditFromUrl Check]:", u);
+      // console.log("[KYC tryFinishDiditFromUrl Check]:", u);
 
       const shouldClose = shouldCloseDiditKycWebView(u);
       if (!shouldClose || diditWebCompleteOnceRef.current) {
         if (diditWebCompleteOnceRef.current) {
-          console.log("[KYC tryFinishDiditFromUrl] Already completed once, skipping.");
+          // console.log("[KYC tryFinishDiditFromUrl] Already completed once, skipping.");
         }
         return;
       }
 
-      console.log("[KYC tryFinishDiditFromUrl] SUCCESS: Closing WebView and refreshing status.");
+      // console.log("[KYC tryFinishDiditFromUrl] SUCCESS: Closing WebView and refreshing status.");
       diditWebCompleteOnceRef.current = true;
       setDiditWebviewUrl(null);
       diditExternalOpenedRef.current = false;

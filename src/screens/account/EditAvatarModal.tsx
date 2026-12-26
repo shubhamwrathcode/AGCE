@@ -190,11 +190,11 @@ const EditAvatarModal = ({ isVisible, onClose, currentAvatarUrl, onSaved, onAvat
         } as any);
       }
 
-      console.log(fd, '====FD');
+      // console.log(fd, '====FD');
 
 
       const result: any = await appOperation.customer.change_avatar_setting(fd);
-      console.log('Avatar upload response:', JSON.stringify(result, null, 2));
+      // console.log('Avatar upload response:', JSON.stringify(result, null, 2));
 
       // Handle the 24-hour rate limit explicitly
       if (result?.data?.next_allowed_at || result?.message?.toLowerCase().includes('once a day')) {
@@ -229,7 +229,7 @@ const EditAvatarModal = ({ isVisible, onClose, currentAvatarUrl, onSaved, onAvat
         onClose();
       }
     } catch (e: any) {
-      console.log('Avatar upload error:', e);
+      // console.log('Avatar upload error:', e);
       Toast.showWithGravity(e?.message || e?.error || 'Could not update avatar.', Toast.LONG, Toast.BOTTOM);
       onClose();
     } finally {

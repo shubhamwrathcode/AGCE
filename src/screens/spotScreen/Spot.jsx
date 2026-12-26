@@ -950,7 +950,7 @@ const Spot = () => {
     try {
       await dispatch(addToFavorites({ pair_id: pairIdForFav }));
     } catch (e) {
-      console.log("Favorite toggle error", e);
+      // console.log("Favorite toggle error", e);
     } finally {
       setFavLoading(false);
     }
@@ -1251,7 +1251,7 @@ const Spot = () => {
       }
     } catch (e) {
       if (gen !== spotHistoryFetchGenRef.current.openOrders) return;
-      console.warn("fetchSpotOpenOrdersTab err:", e);
+      // console.warn("fetchSpotOpenOrdersTab err:", e);
     }
   }, [userId, dispatch]);
 

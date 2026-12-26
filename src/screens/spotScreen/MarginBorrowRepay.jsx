@@ -261,10 +261,10 @@ const MarginBorrowRepay = () => {
 
             setCrossBorrowableData(res.data);
           } else {
-            console.warn("Cross borrowable failed:", res);
+            // console.warn("Cross borrowable failed:", res);
           }
         })
-        .catch((e) => { console.warn("Cross borrowable error:", e); });
+        .catch((e) => { /* console.warn("Cross borrowable error:", e); */ });
     }
   }, [isCross, isBorrow, selectedAssetId]);
 

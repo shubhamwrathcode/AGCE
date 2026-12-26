@@ -45,10 +45,9 @@ import { isValidPhoneNumber } from "libphonenumber-js";
 import { setLoading } from "../../slices/authSlice";
 import { useTheme } from "../../hooks/useTheme";
 import {
-  GoogleSignin,
   statusCodes,
 } from "@react-native-google-signin/google-signin";
-import { signInGoogleAccount } from "../../helper/googleSignIn";
+import { getGoogleAuthToken, signInGoogleAccount } from "../../helper/googleSignIn";
 
 
 /** Matches AppOperation.send(): only `api/*` skips the `v1/` prefix. */
@@ -143,7 +142,7 @@ const Register = () => {
   }, []);
 
   const onSubmit = async () => {
-    console.log("[Register] onSubmit triggered. Index:", index, "signUpId:", signUpId, "referCode:", referCode, "checkTermsEmail:", checkTermsEmail);
+    // console.log("[Register] onSubmit triggered. Index:", index, "signUpId:", signUpId, "referCode:", referCode, "checkTermsEmail:", checkTermsEmail);
     if (index === 0) {
       if (!signUpId) {
         setSignUpIdError(true);
@@ -185,13 +184,13 @@ const Register = () => {
         referralCode: ref
       };
 
-      console.log("====== REGISTER ON NEXT - checkIdentifier PAYLOAD ======");
-      console.log(JSON.stringify(payload, null, 2));
+      // console.log("====== REGISTER ON NEXT - checkIdentifier PAYLOAD ======");
+      // console.log(JSON.stringify(payload, null, 2));
 
       const signupCheck = await appOperation.guest.checkIdentifier(payload);
 
-      console.log("====== REGISTER ON NEXT - checkIdentifier RESPONSE ======");
-      console.log(JSON.stringify(signupCheck, null, 2));
+      // console.log("====== REGISTER ON NEXT - checkIdentifier RESPONSE ======");
+      // console.log(JSON.stringify(signupCheck, null, 2));
 
       // Spec: On signup, if referral.success === false, show referral.message and keep the referral field highlighted.
       if (signupCheck?.referral?.success === false) {
@@ -206,9 +205,9 @@ const Register = () => {
         return;
       }
     } catch (e) {
-      console.log("[Register] checkIdentifier caught error object:", e);
+      // console.log("[Register] checkIdentifier caught error object:", e);
       if (isSkippablePrecheckError(e)) {
-        console.warn("[Register] check-signup-email unavailable, skipping pre-check", e?.code || e?.message);
+        // console.warn("[Register] check-signup-email unavailable, skipping pre-check", e?.code || e?.message);
       } else {
         showError(e?.message || e?.data?.message || "Request failed");
         setStep1Submitting(false);
@@ -239,19 +238,15 @@ const Register = () => {
     // return;
 
     try {
-      console.log("Starting Google Sign-In...");
+      // console.log("Starting Google Sign-In...");
       setIsGoogleSignInInProgress(true);
       dispatch(setLoading(true));
       const account = await signInGoogleAccount();
-      console.log("Native Google account:", account);
-
-      // Fetch short-lived OAuth access token (Android only; iOS returns null)
-      const tokens = await GoogleSignin.getTokens();
-      console.log("Google tokens:", tokens);
+      const token = await getGoogleAuthToken(account);
 
       const uniqueSuffix = Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
       let data = {
-        Token: tokens?.accessToken || tokens?.idToken || account?.data?.idToken,
+        Token: token,
         type: 'google',
         referral_code: referCode || '',
         userName: `user_${uniqueSuffix}`,
@@ -261,7 +256,7 @@ const Register = () => {
       dispatch(googleRegister(data, () => { }, () => { }, handleClearCaptcha));
       // await api.post('/login', userData);
     } catch (error) {
-      console.warn("Google Sign In Error:", error);
+      // console.warn("Google Sign In Error:", error);
 
       // Handle specific error types
       if (
@@ -312,7 +307,7 @@ const Register = () => {
     }
     const attempt = ++appleAttemptRef.current;
     let superseded = false;
-    console.log("loginApple")
+    // console.log("loginApple")
     try {
       setIsAppleSignInInProgress(true);
       dispatch(setLoading(true));
@@ -323,13 +318,13 @@ const Register = () => {
       });
       logRegisterPayload("Apple signup", "user/third-party-signup", data);
       await dispatch(googleRegister(data, () => { }, () => { }, handleClearCaptcha));
-      console.log("data here",data)
+      // console.log("data here",data)
     } catch (error) {
       if (attempt !== appleAttemptRef.current || isAppleSignInSuperseded(error)) {
         superseded = true;
         return;
       }
-      console.warn("[Register] Apple Sign-In Error:", error?.code, error?.message, error);
+      // console.warn("[Register] Apple Sign-In Error:", error?.code, error?.message, error);
       if (isAppleSignInCancelled(error)) {
         showError("Apple Sign-In was cancelled");
         return;

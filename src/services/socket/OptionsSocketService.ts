@@ -30,17 +30,17 @@ class OptionsSocketService {
     this.consumerCount += 1;
 
     if (__DEV__) {
-      console.log('[OptionsWS] acquire', {
-        consumerCount: this.consumerCount,
-        authChanged: Boolean(this.socket && this.authKey !== nextAuthKey),
-        hasSocket: Boolean(this.socket),
-      });
+      // console.log('[OptionsWS] acquire', {
+        // consumerCount: this.consumerCount,
+        // authChanged: Boolean(this.socket && this.authKey !== nextAuthKey),
+        // hasSocket: Boolean(this.socket),
+      // });
     }
 
     if (this.socket && this.authKey !== nextAuthKey) {
       if (this.authKey && !nextAuthKey) {
         if (__DEV__) {
-          console.log('[OptionsWS] acquire: keeping existing authenticated connection for unauthenticated request');
+          // console.log('[OptionsWS] acquire: keeping existing authenticated connection for unauthenticated request');
         }
         // Do not update this.authKey, just reuse the socket
       } else {
@@ -61,7 +61,7 @@ class OptionsSocketService {
   release(): boolean {
     this.consumerCount = Math.max(0, this.consumerCount - 1);
     if (__DEV__) {
-      console.log('[OptionsWS] release', { consumerCount: this.consumerCount });
+      // console.log('[OptionsWS] release', { consumerCount: this.consumerCount });
     }
     if (this.consumerCount === 0) {
       this.disconnect();
@@ -80,7 +80,7 @@ class OptionsSocketService {
   connect(url?: string, token?: string): Socket {
     if (this.socket) {
       if (__DEV__) {
-        console.log('[OptionsWS] connect skipped (socket already exists)', { connected: this.socket.connected });
+        // console.log('[OptionsWS] connect skipped (socket already exists)', { connected: this.socket.connected });
       }
       return this.socket;
     }
@@ -90,7 +90,7 @@ class OptionsSocketService {
     const socketUrl = `${baseUrl}/options`;
 
     if (__DEV__) {
-      console.log('[OptionsWS] connect new socket', { socketUrl, hasToken: Boolean(token) });
+      // console.log('[OptionsWS] connect new socket', { socketUrl, hasToken: Boolean(token) });
     }
 
     this.socket = io(socketUrl, {
@@ -117,7 +117,7 @@ class OptionsSocketService {
       this.isConnected = true;
       this.reconnectAttempts = 0;
       if (__DEV__) {
-        console.log('[OptionsWS] native socket connected', { consumerCount: this.consumerCount });
+        // console.log('[OptionsWS] native socket connected', { consumerCount: this.consumerCount });
       }
 
       // Execute all connection callbacks
@@ -127,7 +127,7 @@ class OptionsSocketService {
     this.socket.on('disconnect', (reason) => {
       this.isConnected = false;
       if (__DEV__) {
-        console.log('[OptionsWS] native socket disconnected', { reason, consumerCount: this.consumerCount });
+        // console.log('[OptionsWS] native socket disconnected', { reason, consumerCount: this.consumerCount });
       }
 
       // Execute all disconnection callbacks

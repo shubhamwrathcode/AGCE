@@ -116,7 +116,7 @@ const HomeMenuBar = () => {
       onPress: () => NavigationService.navigate(WALLET_SCREEN),
     },
     {
-      id: "3",
+      id: "4",
       title: "OTC Desk",
       icon: isDark? OtcIconLight: OtcIconDark,
       onPress: () => NavigationService.navigate(OTC_DASHBOARD_SCREEN),

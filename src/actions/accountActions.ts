@@ -400,7 +400,7 @@ export const securityChangePasswordAction =
     try {
       dispatch(setLoading(true));
       const response: any = await appOperation.customer.security_change_password(data);
-      console.log("security_change_password response:", response);
+      // console.log("security_change_password response:", response);
 
       if (response?.success) {
         showSuccess(response?.message || 'Password changed successfully.');
@@ -423,7 +423,7 @@ export const securityAddFundPasswordAction =
     try {
       dispatch(setLoading(true));
       const response: any = await appOperation.customer.security_add_fund_password(data);
-      console.log("security_add_fund_password response:", response);
+      // console.log("security_add_fund_password response:", response);
 
       if (response?.success) {
         showSuccess(response?.message || 'Fund password updated successfully.');
@@ -434,7 +434,7 @@ export const securityAddFundPasswordAction =
         return false;
       }
     } catch (e: any) {
-      console.error("security_add_fund_password catch error:", e);
+      // console.error("security_add_fund_password catch error:", e);
       logger(e);
       showError(e?.message || 'Something went wrong');
       return false;
@@ -461,7 +461,7 @@ export const verifySecurityAllMethods = (data: { type: string; code?: string; cr
   try {
     dispatch(setLoading(true));
     const response: any = await appOperation.customer.verify_all_security_methods(data);
-    console.log("verify_all_security_methods response:", response);
+    // console.log("verify_all_security_methods response:", response);
     if (response?.success) {
       return response;
     } else {
@@ -563,7 +563,7 @@ export const getKycStatus = () => async () => {
       }
     }
   } catch (e: any) {
-    if (__DEV__) console.log('[KYC API] get_kyc_status canonical failed', e?.code, e?.message);
+    if (__DEV__) { /* console.log('[KYC API] get_kyc_status canonical failed', e?.code, e?.message); */ }
     if (e?.response?.data) {
       const errData = e.response.data;
       if (errData?.data?.status) payload = errData.data;
@@ -572,7 +572,7 @@ export const getKycStatus = () => async () => {
   }
 
   if (payload == null) {
-    if (__DEV__) console.warn('[KYC API] get_kyc_status: no canonical payload found');
+    if (__DEV__) { /* console.warn('[KYC API] get_kyc_status: no canonical payload found'); */ }
     return null;
   }
   return normalizeKycStatusForUi(payload);
@@ -583,7 +583,7 @@ export const getKybStatus = () => async () => {
   let payload: any = null;
   try {
     response = await appOperation.customer.get_kyb_status();
-    console.log(response, '[[[responsee]]');
+    // console.log(response, '[[[responsee]]');
 
     if (response != null) {
       if (response.success === true && response.data != null) {
@@ -599,7 +599,7 @@ export const getKybStatus = () => async () => {
       }
     }
   } catch (e: any) {
-    if (__DEV__) console.log('[KYB API] get_kyb_status failed', e?.code, e?.message);
+    if (__DEV__) { /* console.log('[KYB API] get_kyb_status failed', e?.code, e?.message); */ }
     if (e?.response?.data) {
       const errData = e.response.data;
       if (errData?.data?.status) payload = errData.data;
@@ -608,7 +608,7 @@ export const getKybStatus = () => async () => {
   }
 
   if (payload == null) {
-    if (__DEV__) console.warn('[KYB API] get_kyb_status: no payload found');
+    if (__DEV__) { /* console.warn('[KYB API] get_kyb_status: no payload found'); */ }
     return null;
   }
   return normalizeKycStatusForUi(payload);
@@ -639,19 +639,19 @@ export const getKycConfig = (countryCode: string) => async () => {
       const payload = response?.success && response?.data ? response.data : response;
       const idDocs = payload?.id_documents;
       const taxDocs = payload?.tax_documents;
-      console.log('[KYC API] get_kyc_config', {
-        countryCode,
-        success: response?.success,
-        message: response?.message,
-        id_documents_count: Array.isArray(idDocs) ? idDocs.length : idDocs ? 1 : 0,
-        tax_documents_count: Array.isArray(taxDocs) ? taxDocs.length : taxDocs ? 1 : 0,
-      });
+      // console.log('[KYC API] get_kyc_config', {
+        // countryCode,
+        // success: response?.success,
+        // message: response?.message,
+        // id_documents_count: Array.isArray(idDocs) ? idDocs.length : idDocs ? 1 : 0,
+        // tax_documents_count: Array.isArray(taxDocs) ? taxDocs.length : taxDocs ? 1 : 0,
+      // });
     }
     if (response?.success && response?.data) return response.data;
     if (response?.id_documents) return response;
     return null;
   } catch (e) {
-    if (__DEV__) console.warn('[KYC API] get_kyc_config error', countryCode, e);
+    if (__DEV__) { /* console.warn('[KYC API] get_kyc_config error', countryCode, e); */ }
     logger(e);
     return null;
   }
@@ -690,23 +690,23 @@ export const createKycSession = (userDetails: any, forceNew?: boolean) => async 
     const response: any = await appOperation.customer.create_kyc_session(body);
     if (__DEV__) {
       const data = response?.data;
-      console.log('[KYC API] create_kyc_session', {
-        success: response?.success,
-        message: response?.message,
-        code: response?.code,
-        hasOpenUrl: !!(data && typeof data === 'object' && ((data as any).diditUrl || (data as any).url)),
-        keys: data && typeof data === 'object' ? Object.keys(data) : [],
-      });
+      // console.log('[KYC API] create_kyc_session', {
+        // success: response?.success,
+        // message: response?.message,
+        // code: response?.code,
+        // hasOpenUrl: !!(data && typeof data === 'object' && ((data as any).diditUrl || (data as any).url)),
+        // keys: data && typeof data === 'object' ? Object.keys(data) : [],
+      // });
     }
     if (response?.success) {
       return response?.data;
     } else {
-      if (__DEV__) console.warn('[KYC API] create_kyc_session failed', response);
+      if (__DEV__) { /* console.warn('[KYC API] create_kyc_session failed', response); */ }
       showError(response?.message || 'Failed to start verification');
       return null;
     }
   } catch (e: any) {
-    if (__DEV__) console.warn('[KYC API] create_kyc_session error', e);
+    if (__DEV__) { /* console.warn('[KYC API] create_kyc_session error', e); */ }
     logger(e);
     showError(e?.message || 'Something went wrong');
     return null;
@@ -740,22 +740,22 @@ export const createKybSession = (userDetails: any) => async (dispatch: AppDispat
     const response: any = await appOperation.customer.create_kyb_session(body);
     if (__DEV__) {
       const data = response?.data;
-      console.log('[KYB API] create_kyb_session', {
-        success: response?.success,
-        message: response?.message,
-        code: response?.code,
-        hasOpenUrl: !!(data && typeof data === 'object' && ((data as any).diditUrl || (data as any).url)),
-      });
+      // console.log('[KYB API] create_kyb_session', {
+        // success: response?.success,
+        // message: response?.message,
+        // code: response?.code,
+        // hasOpenUrl: !!(data && typeof data === 'object' && ((data as any).diditUrl || (data as any).url)),
+      // });
     }
     if (response?.success) {
       return response?.data;
     } else {
-      if (__DEV__) console.warn('[KYB API] create_kyb_session failed', response);
+      if (__DEV__) { /* console.warn('[KYB API] create_kyb_session failed', response); */ }
       showError(response?.message || 'Failed to start business verification');
       return null;
     }
   } catch (e: any) {
-    if (__DEV__) console.warn('[KYB API] create_kyb_session error', e);
+    if (__DEV__) { /* console.warn('[KYB API] create_kyb_session error', e); */ }
     logger(e);
     showError(e?.message || 'Something went wrong');
     return null;
@@ -769,13 +769,13 @@ export const kycVerification = (data: any) => async (dispatch: AppDispatch) => {
   try {
     if (isResubmission) dispatch(setLoadingOtp(true));
     else dispatch(setLoading(true));
-    console.log('[KYC API] Request: submit-kyc (FormData)');
+    // console.log('[KYC API] Request: submit-kyc (FormData)');
     const response: any = await appOperation.customer.kyc_verification(data);
     const resLog = { success: response?.success, message: response?.message, code: response?.code };
-    console.log('[KYC API] Response success:', response?.success);
-    console.log('[KYC API] Response message:', response?.message);
-    console.log('[KYC API] Response full:', JSON.stringify(resLog));
-    console.log('[KYC API] Response body (full):', JSON.stringify(response, null, 2));
+    // console.log('[KYC API] Response success:', response?.success);
+    // console.log('[KYC API] Response message:', response?.message);
+    // console.log('[KYC API] Response full:', JSON.stringify(resLog));
+    // console.log('[KYC API] Response body (full):', JSON.stringify(response, null, 2));
     if (response?.success) {
       showSuccess(response?.message || 'KYC submitted successfully');
       dispatch(getUserProfile());
@@ -783,15 +783,15 @@ export const kycVerification = (data: any) => async (dispatch: AppDispatch) => {
       NavigationService.navigate(KYC_STATUS_SCREEN);
     } else {
       const errMsg = response?.message || 'Failed to submit KYC';
-      console.warn('[KYC API] Showing error toast:', errMsg);
+      // console.warn('[KYC API] Showing error toast:', errMsg);
       showError(errMsg);
     }
     return response;
   } catch (e: any) {
     const errMsg = e?.message ?? (typeof e?.data === 'string' ? e?.data : JSON.stringify(e?.data || e));
-    console.warn('[KYC API] Error (catch):', errMsg);
-    console.warn('[KYC API] Error code:', e?.code);
-    console.warn('[KYC API] Error full:', e);
+    // console.warn('[KYC API] Error (catch):', errMsg);
+    // console.warn('[KYC API] Error code:', e?.code);
+    // console.warn('[KYC API] Error full:', e);
     logger(e);
     showError(errMsg || 'An error occurred while submitting KYC');
     throw e;
@@ -927,7 +927,7 @@ export const ticketMessages =
     try {
       dispatch(setLoading(true));
       const response: any = await appOperation.customer.ticket_messages(data);
-      console.log('Ticket Message Response:', response);
+      // console.log('Ticket Message Response:', response);
       if (response.success) {
         dispatch(getUserTickets());
         setMessage();
@@ -936,7 +936,7 @@ export const ticketMessages =
         showError(response?.message || "Failed to send message");
       }
     } catch (e) {
-      console.log('Ticket Message Error:', e);
+      // console.log('Ticket Message Error:', e);
       logger(e);
       showError(e?.message);
     } finally {
@@ -1294,30 +1294,30 @@ export const verifySecurityPasskey = (_signId: string, _isDeletingPasskey: boole
     }
     dispatch(setLoading(true));
     const optionsRes: any = await appOperation.customer.passkeyGetStepUpOptions();
-    console.warn('[Passkey][verifySecurityPasskey] Backend Raw Step-Up Options Response:', JSON.stringify(optionsRes, null, 2));
+    // console.warn('[Passkey][verifySecurityPasskey] Backend Raw Step-Up Options Response:', JSON.stringify(optionsRes, null, 2));
     if (!optionsRes?.success || !optionsRes?.data) {
       if (!silent) showError(optionsRes?.message || 'Failed to get passkey options');
       return null;
     }
     const opts = optionsRes.data;
     const { request } = buildPasskeyAssertionRequest(opts);
-    console.warn('[Passkey][verifySecurityPasskey] Native Get Request:', JSON.stringify(request, null, 2));
+    // console.warn('[Passkey][verifySecurityPasskey] Native Get Request:', JSON.stringify(request, null, 2));
 
     const credential = await getPasskeyCredentialForStepUp(opts, silent);
 
-    console.warn('[Passkey][verifySecurityPasskey] Native Credential Received:', JSON.stringify(credential, null, 2));
+    // console.warn('[Passkey][verifySecurityPasskey] Native Credential Received:', JSON.stringify(credential, null, 2));
     if (!credential) {
       return null;
     }
     const verifyRes: any = await appOperation.customer.passkeyVerifyStepUp(credential);
-    console.warn('[Passkey][verifySecurityPasskey] Backend Step-Up Verification Response:', JSON.stringify(verifyRes, null, 2));
+    // console.warn('[Passkey][verifySecurityPasskey] Backend Step-Up Verification Response:', JSON.stringify(verifyRes, null, 2));
     if (!verifyRes?.success) {
       if (!silent) showError(verifyRes?.message || verifyRes?.error || 'Passkey verification failed');
       return null;
     }
     return verifyRes?.data?.userId ?? verifyRes?.data?.user_id ?? null;
   } catch (e: any) {
-    console.warn('[Passkey][verifySecurityPasskey] Exception caught:', e);
+    // console.warn('[Passkey][verifySecurityPasskey] Exception caught:', e);
     logger(e);
     const msg = String(e?.message ?? e?.error ?? '');
     if (e?.name === 'NotAllowedError' || /cancelled|cancel/i.test(msg)) {
@@ -1339,20 +1339,20 @@ export const getPasskeyAuthCredential = (_signId: string, silent: boolean = fals
     }
     dispatch(setLoading(true));
     const optionsRes: any = await appOperation.customer.passkeyGetStepUpOptions();
-    console.warn('[Passkey][getPasskeyAuthCredential] Backend Raw Step-Up Options Response:', JSON.stringify(optionsRes, null, 2));
+    // console.warn('[Passkey][getPasskeyAuthCredential] Backend Raw Step-Up Options Response:', JSON.stringify(optionsRes, null, 2));
     if (!optionsRes?.success || !optionsRes?.data) {
       if (!silent) showError(optionsRes?.message || 'Failed to get passkey options');
       return null;
     }
     const opts = optionsRes.data;
     const { request } = buildPasskeyAssertionRequest(opts);
-    console.warn('[Passkey][getPasskeyAuthCredential] Native Get Request:', JSON.stringify(request, null, 2));
+    // console.warn('[Passkey][getPasskeyAuthCredential] Native Get Request:', JSON.stringify(request, null, 2));
 
     const credential = await getPasskeyCredentialForStepUp(opts, silent);
-    console.warn('[Passkey][getPasskeyAuthCredential] Native Credential Received:', JSON.stringify(credential, null, 2));
+    // console.warn('[Passkey][getPasskeyAuthCredential] Native Credential Received:', JSON.stringify(credential, null, 2));
     return credential;
   } catch (e: any) {
-    console.warn('[Passkey][getPasskeyAuthCredential] Exception caught:', e);
+    // console.warn('[Passkey][getPasskeyAuthCredential] Exception caught:', e);
     logger(e);
     const msg = String(e?.message ?? e?.error ?? '');
     if (e?.name === 'NotAllowedError' || /cancelled|cancel/i.test(msg)) {
@@ -1374,7 +1374,7 @@ export const getWithdrawalPasskeyCredential = (silent: boolean = false) => async
     }
     dispatch(setLoading(true));
     const optionsRes: any = await appOperation.customer.fetch_withdrawal_passkey_challenge();
-    console.warn('[Passkey][getWithdrawalPasskeyCredential] Backend Raw Options Response:', JSON.stringify(optionsRes, null, 2));
+    // console.warn('[Passkey][getWithdrawalPasskeyCredential] Backend Raw Options Response:', JSON.stringify(optionsRes, null, 2));
     if (!optionsRes?.success || !optionsRes?.data) {
       if (!silent) showError(optionsRes?.message || 'Failed to get passkey options');
       return null;
@@ -1384,10 +1384,10 @@ export const getWithdrawalPasskeyCredential = (silent: boolean = false) => async
     const challengeForNative = maybeBase64ToBase64Url(rawChallenge);
     const rpIdFromServer = String(opts.rpId || opts.rp?.id || '').trim();
     if (isRpIdMismatchForAndroid(rpIdFromServer)) {
-      console.warn('[Passkey][getWithdrawalPasskeyCredential] rpId mismatch - skipping native prompt', {
-        server: rpIdFromServer,
-        configured: PASSKEY_RP_ID,
-      });
+      // console.warn('[Passkey][getWithdrawalPasskeyCredential] rpId mismatch - skipping native prompt', {
+        // server: rpIdFromServer,
+        // configured: PASSKEY_RP_ID,
+      // });
       if (!silent) showError('Passkey is not configured for this app.');
       return null;
     }
@@ -1404,16 +1404,16 @@ export const getWithdrawalPasskeyCredential = (silent: boolean = false) => async
     if (opts.allowCredentials?.length) {
       request.allowCredentials = prepareAllowCredentials(opts.allowCredentials);
     }
-    console.warn('[Passkey][getWithdrawalPasskeyCredential] Native Get Request:', JSON.stringify(request, null, 2));
+    // console.warn('[Passkey][getWithdrawalPasskeyCredential] Native Get Request:', JSON.stringify(request, null, 2));
 
     let credential: any;
     if (Platform.OS === 'android') {
       try {
-        console.warn('[Passkey][getWithdrawalPasskeyCredential] Android Step 1: getPlatformKey with allowCredentials');
+        // console.warn('[Passkey][getWithdrawalPasskeyCredential] Android Step 1: getPlatformKey with allowCredentials');
         credential = await Passkey.getPlatformKey(request);
       } catch (e1: any) {
         const msg1 = String(e1?.message ?? e1?.error ?? '');
-        console.warn('[Passkey][getWithdrawalPasskeyCredential] Step 1 failed:', msg1);
+        // console.warn('[Passkey][getWithdrawalPasskeyCredential] Step 1 failed:', msg1);
 
         if (/NoCredentials|no.*credential|no viable credential/i.test(msg1)) {
           try {
@@ -1423,15 +1423,15 @@ export const getWithdrawalPasskeyCredential = (silent: boolean = false) => async
               timeout: request.timeout,
               userVerification: request.userVerification,
             };
-            console.warn('[Passkey][getWithdrawalPasskeyCredential] Android Step 2: getPlatformKey discoverable');
+            // console.warn('[Passkey][getWithdrawalPasskeyCredential] Android Step 2: getPlatformKey discoverable');
             credential = await Passkey.getPlatformKey(discoverableReq);
           } catch (e2: any) {
             const msg2 = String(e2?.message ?? e2?.error ?? '');
-            console.warn('[Passkey][getWithdrawalPasskeyCredential] Step 2 failed:', msg2);
+            // console.warn('[Passkey][getWithdrawalPasskeyCredential] Step 2 failed:', msg2);
 
             if (/NoCredentials|no.*credential|no viable credential/i.test(msg2)) {
               try {
-                console.warn('[Passkey][getWithdrawalPasskeyCredential] Android Step 3: trying standard Passkey.get for system prompt (discoverable / no allowCredentials)');
+                // console.warn('[Passkey][getWithdrawalPasskeyCredential] Android Step 3: trying standard Passkey.get for system prompt (discoverable / no allowCredentials)');
                 const discoverableReq = {
                   challenge: request.challenge,
                   rpId: request.rpId,
@@ -1441,7 +1441,7 @@ export const getWithdrawalPasskeyCredential = (silent: boolean = false) => async
                 credential = await Passkey.get(discoverableReq);
               } catch (e3: any) {
                 const msg3 = String(e3?.message ?? e3?.error ?? '');
-                console.warn('[Passkey][getWithdrawalPasskeyCredential] Step 3 failed:', msg3);
+                // console.warn('[Passkey][getWithdrawalPasskeyCredential] Step 3 failed:', msg3);
                 if (/NoCredentials|no.*credential|no viable credential/i.test(msg3)) {
                   if (!silent) showError('Passkey credential not found on this device.');
                   return null;
@@ -1469,10 +1469,10 @@ export const getWithdrawalPasskeyCredential = (silent: boolean = false) => async
       credential = await getNativePasskeyAssertion(request);
     }
 
-    console.warn('[Passkey][getWithdrawalPasskeyCredential] Native Credential Received:', JSON.stringify(credential, null, 2));
+    // console.warn('[Passkey][getWithdrawalPasskeyCredential] Native Credential Received:', JSON.stringify(credential, null, 2));
     return credential;
   } catch (e: any) {
-    console.warn('[Passkey][getWithdrawalPasskeyCredential] Exception caught:', e);
+    // console.warn('[Passkey][getWithdrawalPasskeyCredential] Exception caught:', e);
     logger(e);
     const msg = String(e?.message ?? e?.error ?? '');
     if (e?.name === 'NotAllowedError' || /cancelled|cancel/i.test(msg)) {
@@ -1496,7 +1496,7 @@ export const getWithdrawalPasskeyCredential = (silent: boolean = false) => async
 export const getPasskeyList = () => async (_dispatch: AppDispatch) => {
   try {
     const response: any = await appOperation.customer.passkeyGetList();
-    console.log('[Passkey][List] GET security/passkeys raw response:', JSON.stringify(response, null, 2));
+    // console.log('[Passkey][List] GET security/passkeys raw response:', JSON.stringify(response, null, 2));
     if (response?.success) {
       const list = Array.isArray(response?.data?.passkeys)
         ? response.data.passkeys
@@ -1504,11 +1504,11 @@ export const getPasskeyList = () => async (_dispatch: AppDispatch) => {
           ? response.data
           : [];
       const merged = await mergePasskeyListWithLocalDeviceInfo(list);
-      console.log('[Passkey][List] merged deviceInfo:', merged.map((pk: any) => ({
-        id: pk._id || pk.id,
-        name: pk.name,
-        deviceInfo: pk.deviceInfo,
-      })));
+      // console.log('[Passkey][List] merged deviceInfo:', merged.map((pk: any) => ({
+        // id: pk._id || pk.id,
+        // name: pk.name,
+        // deviceInfo: pk.deviceInfo,
+      // })));
       if (response?.data && typeof response.data === 'object' && !Array.isArray(response.data)) {
         response.data.passkeys = merged;
       } else {
@@ -1552,7 +1552,7 @@ export const getPasskeyRegistrationOptions = () => async (dispatch: AppDispatch)
   try {
     dispatch(setLoading(true));
     const response: any = await appOperation.customer.passkeyGetRegistrationOptions();
-    console.log('[Passkey] getPasskeyRegistrationOptions API response:', response);
+    // console.log('[Passkey] getPasskeyRegistrationOptions API response:', response);
     if (!response?.success || !response?.data) {
       showError(response?.message || 'Failed to get registration options');
       return null;
@@ -1600,19 +1600,19 @@ export const getPasskeyRegistrationOptions = () => async (dispatch: AppDispatch)
 export const verifyPasskeyRegistration = (credential: object, name: string) => async (dispatch: AppDispatch) => {
   try {
     dispatch(setLoading(true));
-    console.log('[Passkey] calling API verify...');
+    // console.log('[Passkey] calling API verify...');
     const deviceInfo = getMobilePasskeyDeviceInfo();
-    console.log('[Passkey] register payload summary:', { passkeyName: name, deviceInfo });
+    // console.log('[Passkey] register payload summary:', { passkeyName: name, deviceInfo });
     const response: any = await appOperation.customer.passkeyVerifyRegistration(credential, name, deviceInfo);
-    console.log('[Passkey] API response:', JSON.stringify(response, null, 2));
+    // console.log('[Passkey] API response:', JSON.stringify(response, null, 2));
     if (response?.success) {
       const savedPasskeyId = response?.data?.id || response?.data?._id;
       if (savedPasskeyId) {
         await saveLocalPasskeyDeviceInfo(String(savedPasskeyId), deviceInfo);
       } else {
-        console.log('[Passkey] no passkey id in register response — local deviceInfo cache skipped');
+        // console.log('[Passkey] no passkey id in register response — local deviceInfo cache skipped');
       }
-      console.log('[Passkey] registration success — backend saved:', response?.data);
+      // console.log('[Passkey] registration success — backend saved:', response?.data);
       dispatch(getUserProfile());
       showSuccess(response?.message || 'Passkey added successfully!');
       return {
@@ -1626,12 +1626,12 @@ export const verifyPasskeyRegistration = (credential: object, name: string) => a
         response?.error ||
         (response?.data && (response.data?.message || response.data?.error)) ||
         'Failed to register passkey';
-      console.warn('[Passkey] FAILED - backend said:', msg);
+      // console.warn('[Passkey] FAILED - backend said:', msg);
       showError(typeof msg === 'string' ? msg : 'Failed to register passkey');
       return { success: false, passkeyId: null, deviceInfo: null };
     }
   } catch (e: any) {
-    console.warn('[Passkey] CATCH error:', e?.message, e?.code, e);
+    // console.warn('[Passkey] CATCH error:', e?.message, e?.code, e);
     logger(e);
     const errMsg =
       e?.message ||
@@ -1679,7 +1679,7 @@ export const addMobileToAccount = (
     }
 
     if (__DEV__) {
-      console.log('[addMobileToAccount] POST security/mobile/add body keys:', Object.keys(payload));
+      // console.log('[addMobileToAccount] POST security/mobile/add body keys:', Object.keys(payload));
     }
 
     /** Same shape as web `AuthService.securityMobileAdd` — camelCase only; extra snake_case keys can break strict validators. */
@@ -1832,16 +1832,16 @@ export const enableTwoFa = (data: any) => async (dispatch: AppDispatch) => {
 export const getAntiPhishingStatus = () => async (dispatch: AppDispatch) => {
   try {
     const response: any = await appOperation.customer.get_anti_phishing_status();
-    console.log('[AntiPhishing] GET status raw response:', JSON.stringify(response, null, 2));
+    // console.log('[AntiPhishing] GET status raw response:', JSON.stringify(response, null, 2));
     if (!response?.success) return null;
     // Some backends nest as data.data
     const data = response?.data?.data && typeof response.data.data === 'object'
       ? response.data.data
       : response?.data;
-    console.log('[AntiPhishing] GET status parsed data:', JSON.stringify(data, null, 2));
+    // console.log('[AntiPhishing] GET status parsed data:', JSON.stringify(data, null, 2));
     return data || null;
   } catch (e: any) {
-    console.log('[AntiPhishing] GET status error:', e?.message || e);
+    // console.log('[AntiPhishing] GET status error:', e?.message || e);
     logger(e);
     return null;
   }
@@ -1851,18 +1851,18 @@ export const getAntiPhishingStatus = () => async (dispatch: AppDispatch) => {
 export const getAntiPhishingCode = () => async (dispatch: AppDispatch) => {
   try {
     const response: any = await appOperation.customer.get_anti_phishing_code();
-    console.log('[AntiPhishing] GET code raw response:', JSON.stringify(response, null, 2));
+    // console.log('[AntiPhishing] GET code raw response:', JSON.stringify(response, null, 2));
     if (!response?.success) {
-      console.log('[AntiPhishing] GET code not success:', response?.message);
+      // console.log('[AntiPhishing] GET code not success:', response?.message);
       return null;
     }
     const data = response?.data?.data && typeof response.data.data === 'object'
       ? response.data.data
       : response?.data;
-    console.log('[AntiPhishing] GET code parsed data:', JSON.stringify(data, null, 2));
+    // console.log('[AntiPhishing] GET code parsed data:', JSON.stringify(data, null, 2));
     if (data == null) return null;
     if (typeof data === 'string' || typeof data === 'number') {
-      console.log('[AntiPhishing] GET code as primitive:', String(data));
+      // console.log('[AntiPhishing] GET code as primitive:', String(data));
       return String(data).trim();
     }
     const code =
@@ -1872,10 +1872,10 @@ export const getAntiPhishingCode = () => async (dispatch: AppDispatch) => {
       data?.phishingCode ??
       '';
     const result = code != null && String(code).trim() !== '' ? String(code).trim() : null;
-    console.log('[AntiPhishing] GET code extracted:', result);
+    // console.log('[AntiPhishing] GET code extracted:', result);
     return result;
   } catch (e: any) {
-    console.log('[AntiPhishing] GET code error:', e?.message || e);
+    // console.log('[AntiPhishing] GET code error:', e?.message || e);
     logger(e);
     return null;
   }
@@ -1907,20 +1907,20 @@ export const addAntiPhishingCode = (data: { antiPhishingCode: string; verifyMeth
   try {
     // Same as web: pass params directly without any type conversion
     const payload = { ...data };
-    console.log('[API] addAntiPhishingCode request payload:', payload);
+    // console.log('[API] addAntiPhishingCode request payload:', payload);
     dispatch(setLoading(true));
     const response: any = await appOperation.customer.add_anti_phishing_code(payload);
-    console.log('[API] addAntiPhishingCode response:', response);
+    // console.log('[API] addAntiPhishingCode response:', response);
     if (response?.success) {
       showSuccess(response?.message);
       return true;
     } else {
-      console.warn('[API] addAntiPhishingCode FAILED:', response?.message || 'Unknown error');
+      // console.warn('[API] addAntiPhishingCode FAILED:', response?.message || 'Unknown error');
       showError(response?.message);
       return false;
     }
   } catch (e: any) {
-    console.error('[API] addAntiPhishingCode CATCH error:', e);
+    // console.error('[API] addAntiPhishingCode CATCH error:', e);
     NavigationService.navigate(ANTI_PHISHING_CODE_SCREEN)
     logger(e);
     showError(e?.message);
@@ -1935,7 +1935,7 @@ export const removeAntiPhishingCode = (data: { verifyMethod: string; code?: stri
   try {
     dispatch(setLoading(true));
     const response: any = await appOperation.customer.remove_anti_phishing_code(data);
-    console.log('[API] removeAntiPhishingCode response:', response);
+    // console.log('[API] removeAntiPhishingCode response:', response);
     if (response?.success) {
       showSuccess(response?.message);
       return true;

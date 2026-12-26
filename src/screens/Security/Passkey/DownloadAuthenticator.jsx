@@ -37,7 +37,7 @@ const DownloadAuthenticator = ({ route }) => {
           setPasskeys(res.data?.passkeys || []);
         }
       } catch (err) {
-        console.warn('[DownloadAuthenticator] Error fetching passkeys:', err);
+        // console.warn('[DownloadAuthenticator] Error fetching passkeys:', err);
       }
     };
     fetchPasskeys();
@@ -114,7 +114,7 @@ const DownloadAuthenticator = ({ route }) => {
                 const url = Platform.OS === 'android'
                   ? 'https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2'
                   : 'https://apps.apple.com/app/google-authenticator/id388497605';
-                Linking.openURL(url).catch((err) => console.warn('Failed to open link:', err));
+                Linking.openURL(url).catch((err) => { /* console.warn('Failed to open link:', err) */ });
               }}
             >
               <FastImage source={download} tintColor={themeColors.text} style={styles.downloadIcon} resizeMode="contain" />

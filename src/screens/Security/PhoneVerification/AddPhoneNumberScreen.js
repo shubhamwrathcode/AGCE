@@ -69,9 +69,9 @@ const AddPhoneNumberScreen = () => {
 
     try {
       setIsLoading(true);
-      console.log('[AddPhone] securitySendOtp request -> purpose: add_mobile fullPhone:', fullPhone);
+      // console.log('[AddPhone] securitySendOtp request -> purpose: add_mobile fullPhone:', fullPhone);
       const result = await appOperation.customer.securitySendOtp('new_mobile', 'add_mobile', fullPhone);
-      console.log('[AddPhone] securitySendOtp response ->', result);
+      // console.log('[AddPhone] securitySendOtp response ->', result);
       if (result?.success) {
         showSuccess(result?.message || 'SMS code sent');
         setCountdown(60);
@@ -126,9 +126,9 @@ const AddPhoneNumberScreen = () => {
         payload.emailOtp = emailOtp;
       }
 
-      console.log('[AddPhone] securityMobileAdd request -> payload:', payload);
+      // console.log('[AddPhone] securityMobileAdd request -> payload:', payload);
       const result = await appOperation.customer.securityMobileAdd(payload);
-      console.log('[AddPhone] securityMobileAdd response ->', result);
+      // console.log('[AddPhone] securityMobileAdd response ->', result);
 
       if (result?.success) {
         showSuccess(result?.message || 'Phone number added successfully');

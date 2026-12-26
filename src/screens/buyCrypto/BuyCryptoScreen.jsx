@@ -380,12 +380,12 @@ const BuyCryptoScreen = ({ navigation, isEmbedded = false, presetSide, presetAss
           amount_crypto: spendAmountValue,
         };
 
-      console.log("➡️ [BUY_CRYPTO] QUOTE API REQUEST payload:", JSON.stringify(payload, null, 2));
+      // console.log("➡️ [BUY_CRYPTO] QUOTE API REQUEST payload:", JSON.stringify(payload, null, 2));
       const res = await appOperation.customer.fiat_convert_quotes(payload).catch((err) => {
-        console.error("❌ [BUY_CRYPTO] QUOTE API CATCH ERROR:", err);
+        // console.error("❌ [BUY_CRYPTO] QUOTE API CATCH ERROR:", err);
         return err;
       });
-      console.log("⬅️ [BUY_CRYPTO] QUOTE API RESPONSE:", JSON.stringify(res, null, 2));
+      // console.log("⬅️ [BUY_CRYPTO] QUOTE API RESPONSE:", JSON.stringify(res, null, 2));
 
       // Only a server quote can be confirmed.
       if (!res?.success || !quoteIdOf(res?.data)) {
@@ -395,7 +395,7 @@ const BuyCryptoScreen = ({ navigation, isEmbedded = false, presetSide, presetAss
       setConfirmQuote(res.data);
       rbSheetConfirm.current?.open();
     } catch (e) {
-      console.error("❌ [BUY_CRYPTO] handleReviewOrder EXCEPTION:", e);
+      // console.error("❌ [BUY_CRYPTO] handleReviewOrder EXCEPTION:", e);
       showError("Could not get a quote. Please try again.");
     } finally {
       setQuoting(false);
@@ -435,11 +435,11 @@ const BuyCryptoScreen = ({ navigation, isEmbedded = false, presetSide, presetAss
         onExecuted();
       } else {
         const msg = res?.message || res?.error?.message || "Convert failed. Please try again.";
-        console.warn("⚠️ [BUY_CRYPTO] CONVERT EXECUTION FAILED with message:", msg);
+        // console.warn("⚠️ [BUY_CRYPTO] CONVERT EXECUTION FAILED with message:", msg);
         showError(msg);
       }
     } catch (err) {
-      console.error("❌ [BUY_CRYPTO] handleExecuteConvert EXCEPTION:", err);
+      // console.error("❌ [BUY_CRYPTO] handleExecuteConvert EXCEPTION:", err);
       showError("Order execution failed. Please try again.");
     } finally {
       setExecuting(false);

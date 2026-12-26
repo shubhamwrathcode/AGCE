@@ -69,9 +69,9 @@ const ChangePhoneNumberScreen = () => {
 
     try {
       setIsLoading(true);
-      console.log('[ChangePhone] securitySendOtp request -> purpose: change_mobile fullPhone:', fullPhone);
+      // console.log('[ChangePhone] securitySendOtp request -> purpose: change_mobile fullPhone:', fullPhone);
       const result = await appOperation.customer.securitySendOtp('new_mobile', 'change_mobile', fullPhone);
-      console.log('[ChangePhone] securitySendOtp response ->', result);
+      // console.log('[ChangePhone] securitySendOtp response ->', result);
       if (result?.success) {
         showSuccess(result?.message || 'SMS code sent');
         setCountdown(60);
@@ -125,17 +125,17 @@ const ChangePhoneNumberScreen = () => {
         initData.currentEmailOtp = emailOtp;
       }
 
-      console.log('[ChangePhone] securityMobileChangeInitiate request -> initData:', initData);
+      // console.log('[ChangePhone] securityMobileChangeInitiate request -> initData:', initData);
       const initResult = await appOperation.customer.securityMobileChangeInitiate(initData);
-      console.log('[ChangePhone] securityMobileChangeInitiate response ->', initResult);
+      // console.log('[ChangePhone] securityMobileChangeInitiate response ->', initResult);
       if (!initResult?.success) {
         showError(initResult?.message || 'Failed to initiate mobile change');
         return;
       }
 
-      console.log('[ChangePhone] securityMobileChangeComplete request -> newMobileOtp:', smsToUse);
+      // console.log('[ChangePhone] securityMobileChangeComplete request -> newMobileOtp:', smsToUse);
       const completeResult = await appOperation.customer.securityMobileChangeComplete({ newMobileOtp: smsToUse });
-      console.log('[ChangePhone] securityMobileChangeComplete response ->', completeResult);
+      // console.log('[ChangePhone] securityMobileChangeComplete response ->', completeResult);
       if (completeResult?.success) {
         showSuccess(completeResult?.message || 'Mobile number updated successfully');
         dispatch(getUserProfile());

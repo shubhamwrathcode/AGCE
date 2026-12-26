@@ -51,7 +51,7 @@ const EditProfile = () => {
     emailId,
   } = userData ?? '';
 
-  console.log(userData, "userData");
+  // console.log(userData, "userData");
 
   useEffect(() => {
     if (_firstName) {
@@ -92,7 +92,7 @@ const EditProfile = () => {
         }
       })
       .catch(error => {
-        console.log(error);
+        // console.log(error);
       });
   };
   const onPressGallery = () => {
@@ -127,7 +127,7 @@ const EditProfile = () => {
         
       })
       .catch(error => {
-        console.log(error);
+        // console.log(error);
       });
   };
 

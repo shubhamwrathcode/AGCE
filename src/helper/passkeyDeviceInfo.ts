@@ -12,7 +12,7 @@ const LOCAL_PASSKEY_DEVICE_INFO_KEY = 'passkey_local_device_info_v1';
 export type LocalPasskeyDeviceInfoMap = Record<string, PasskeyDeviceInfo>;
 
 const logPasskey = (...args: unknown[]) => {
-  console.log('[Passkey]', ...args);
+  // console.log('[Passkey]', ...args);
 };
 
 export const getLocalPasskeyDeviceInfoMap = async (): Promise<LocalPasskeyDeviceInfoMap> => {

@@ -15,7 +15,7 @@ import { colors } from '../theme/colors';
 import { AppText, BLACK, DISCLAIMTEXT } from './AppText';
 
 const MoreInfoModal = ({ visible, onClose, item, network, theme }) => {
-    console.log(item, "item");
+    // console.log(item, "item");
   return (
     <Modal
       visible={visible}

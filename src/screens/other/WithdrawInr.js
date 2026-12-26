@@ -85,7 +85,7 @@ const WithdrawInr = () => {
       )[0] || {};
     setSelectBankDetails(filereiTem);
   }, []);
-console.log(selectBankDetails, "selectBankDetails");
+// console.log(selectBankDetails, "selectBankDetails");
 
 
   const onGetOtp = () => {
@@ -126,11 +126,11 @@ console.log(selectBankDetails, "selectBankDetails");
   };
 
   const handleMax = () => {
-    console.log(availableBalance || 0);
+    // console.log(availableBalance || 0);
     setAmount(availableBalance || 0);
   };
 
-  console.log(walletDetail, "walletDetail");
+  // console.log(walletDetail, "walletDetail");
   return (
     <AppSafeAreaView source={theme === 'Dark' && loginDarkBg}>
       <KeyBoardAware>

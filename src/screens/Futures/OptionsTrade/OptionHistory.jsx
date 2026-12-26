@@ -353,7 +353,7 @@ const OptionHistory = () => {
         setDataCache(prev => ({ ...prev, [tabObj.key]: payload }));
       }
     } catch (e) {
-      console.log('Error fetching options history:', e);
+      // console.log('Error fetching options history:', e);
     } finally {
       setLoading(false);
     }

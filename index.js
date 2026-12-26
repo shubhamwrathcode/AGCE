@@ -24,7 +24,7 @@ let App;
 try {
   App = require('./src/App').default;
 } catch (error) {
-  console.error('Failed to load App', error);
+  // console.error('Failed to load App', error);
   App = function AppLoadError() {
     return (
       <View

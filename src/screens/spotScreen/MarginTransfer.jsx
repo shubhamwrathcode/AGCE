@@ -214,7 +214,7 @@ const MarginTransfer = () => {
       }
       setIsScreenLoading(false);
     }).catch((e) => {
-      console.log(e);
+      // console.log(e);
       setIsScreenLoading(false);
     });
   }, []);
@@ -230,7 +230,7 @@ const MarginTransfer = () => {
           setCurrencyData([]);
         }
       }).catch((e) => {
-        console.log(e);
+        // console.log(e);
         setCurrencyData([]);
       });
     }
@@ -268,7 +268,7 @@ const MarginTransfer = () => {
             }
           }
         }
-      }).catch(console.log);
+      }).catch(() => { /* console.log */ });
     }
   }, [isMarginTransfer, marginPairs.length, selectedMarginPair]);
 
@@ -299,7 +299,7 @@ const MarginTransfer = () => {
         setTransferableBalance("0.00");
       }
     }).catch((e) => {
-      console.log(e);
+      // console.log(e);
       setTransferableBalance("0.00");
     });
   }, [fromWalletType, toWalletType, selectedCurrency, isMarginTransfer, selectedMarginPair, marginAssetType, currencyData]);

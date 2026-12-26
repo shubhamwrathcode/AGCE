@@ -14,7 +14,7 @@ const BuySellTab = ({onKeyPressChange, onPress}): JSX.Element => {
  
   
   const handleTabPress = (tab: string) => {
-    console.log(tab, '===tab');
+    // console.log(tab, '===tab');
     setActiveTab(tab);
     onKeyPressChange(tab);
   };

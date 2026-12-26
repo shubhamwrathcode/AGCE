@@ -824,12 +824,12 @@ const WalletNew = ({ route }) => {
   }, [contentLoading, isWalletDataLoaded]);
 
   const onRefresh = useCallback(() => {
-    console.log("Pull to refresh triggered! Fetching latest data...");
+    // console.log("Pull to refresh triggered! Fetching latest data...");
     setRefreshing(true);
     fetchWalletData();
     setTimeout(() => {
       setRefreshing(false);
-      console.log("Refresh Complete.");
+      // console.log("Refresh Complete.");
     }, 1000); // Give 1s for refresh UI experience
   }, [fetchWalletData]);
 

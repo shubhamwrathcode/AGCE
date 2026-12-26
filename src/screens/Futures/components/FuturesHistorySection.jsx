@@ -98,11 +98,11 @@ const FuturesHistorySection = ({
   }, [futuresData, userFuturesWallet]);
 
   const executeAdjustMargin = async (payload) => {
-    console.log("👉 [UI] EXECUTE ADJUST MARGIN CALLED WITH PAYLOAD:", payload);
+    // console.log("👉 [UI] EXECUTE ADJUST MARGIN CALLED WITH PAYLOAD:", payload);
     setAdjustMarginLoading(true);
     try {
       const result = await appOperation.customer.adjustPositionMargin(payload);
-      console.log("📥 [UI] ADJUST MARGIN RESULT RECEIVED:", result);
+      // console.log("📥 [UI] ADJUST MARGIN RESULT RECEIVED:", result);
       if (result?.success || result?.code === 200 || result?.status === 'success') {
         const isAdd = payload?.type === 'ADD' || result?.data?.added === true;
         const defaultSuccessMsg = isAdd ? 'Margin added successfully' : 'Margin removed successfully';
@@ -113,12 +113,12 @@ const FuturesHistorySection = ({
         if (onRefresh) onRefresh({ silent: true });
       } else {
         const errMsg = result?.error?.message || result?.message || 'Failed to adjust margin';
-        console.warn("⚠️ [UI] ADJUST MARGIN FAILURE:", errMsg, result);
+        // console.warn("⚠️ [UI] ADJUST MARGIN FAILURE:", errMsg, result);
         SimpleToast.show(errMsg.includes('HTML') ? 'Backend endpoint not found for adjust margin.' : errMsg);
       }
     } catch (e) {
       const errMsg = e?.error?.message || e?.message || 'Something went wrong';
-      console.error("🔥 [UI] ADJUST MARGIN EXCEPTION:", e);
+      // console.error("🔥 [UI] ADJUST MARGIN EXCEPTION:", e);
       SimpleToast.show(errMsg.includes('HTML') ? 'Backend endpoint not found for adjust margin.' : errMsg);
     } finally {
       setAdjustMarginLoading(false);

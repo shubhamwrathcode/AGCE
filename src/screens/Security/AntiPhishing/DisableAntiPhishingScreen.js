@@ -102,7 +102,7 @@ const DisableAntiPhishingScreen = ({ route }) => {
         setSelectedMethod(selected);
       }
     } catch (e) {
-      console.log('Error fetching initial data:', e);
+      // console.log('Error fetching initial data:', e);
     }
   }, [dispatch, userData]);
 

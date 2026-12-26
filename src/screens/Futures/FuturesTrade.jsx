@@ -533,7 +533,7 @@ const FuturesUI = () => {
       }
     } catch (e) {
       if (gen !== historyFetchGenRef.current.positions) return;
-      console.warn("fetchFuturesPositions err:", e);
+      // console.warn("fetchFuturesPositions err:", e);
     } finally {
       if (gen === historyFetchGenRef.current.positions) {
         setLoadingPositions(false);
@@ -551,11 +551,11 @@ const FuturesUI = () => {
       if (result?.success) {
         setFuturesPositionHistory(result.data?.positions ?? []);
       } else {
-        console.log("[PositionHistory] API failed or success=false", result);
+        // console.log("[PositionHistory] API failed or success=false", result);
       }
     } catch (e) {
       if (gen !== historyFetchGenRef.current.positionHistory) return;
-      console.warn("[PositionHistory] fetchFuturesPositionHistory err:", e);
+      // console.warn("[PositionHistory] fetchFuturesPositionHistory err:", e);
     } finally {
       if (gen === historyFetchGenRef.current.positionHistory) {
         setLoadingPositionHistory(false);
@@ -575,7 +575,7 @@ const FuturesUI = () => {
       }
     } catch (e) {
       if (gen !== historyFetchGenRef.current.openOrders) return;
-      console.warn("fetchFuturesOpenOrders err:", e);
+      // console.warn("fetchFuturesOpenOrders err:", e);
     } finally {
       if (gen === historyFetchGenRef.current.openOrders) {
         setLoadingOpenOrders(false);
@@ -595,7 +595,7 @@ const FuturesUI = () => {
       }
     } catch (e) {
       if (gen !== historyFetchGenRef.current.orderHistory) return;
-      console.warn("fetchFuturesOrderHistory err:", e);
+      // console.warn("fetchFuturesOrderHistory err:", e);
     } finally {
       if (gen === historyFetchGenRef.current.orderHistory) {
         setLoadingOrderHistory(false);
@@ -626,7 +626,7 @@ const FuturesUI = () => {
       }
     } catch (e) {
       if (gen !== historyFetchGenRef.current.tradeHistory) return;
-      console.warn("fetchFuturesTradeHistory err:", e);
+      // console.warn("fetchFuturesTradeHistory err:", e);
     } finally {
       if (gen === historyFetchGenRef.current.tradeHistory) {
         setLoadingTradeHistory(false);
@@ -646,7 +646,7 @@ const FuturesUI = () => {
       }
     } catch (e) {
       if (gen !== historyFetchGenRef.current.transactionHistory) return;
-      console.warn("fetchFuturesTransactionHistory err:", e);
+      // console.warn("fetchFuturesTransactionHistory err:", e);
     } finally {
       if (gen === historyFetchGenRef.current.transactionHistory) {
         setLoadingTransactionHistory(false);
@@ -1189,7 +1189,7 @@ const FuturesUI = () => {
         if (cancelled) return;
         if (res?.success && res?.data) applySymbolSettings(res.data);
       } catch (e) {
-        console.warn('futuresSymbolSettings err:', e);
+        // console.warn('futuresSymbolSettings err:', e);
       }
       if (!cancelled) setSymbolSettingsLoadedFor(futuresSymbol);
     })();

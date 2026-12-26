@@ -16,7 +16,7 @@ export async function setupFirebaseMonitoring() {
       await analytics().logAppOpen();
     }
   } catch (error) {
-    if (__DEV__) console.warn("[Firebase] monitoring setup failed", error);
+    if (__DEV__) { /* console.warn("[Firebase] monitoring setup failed", error); */ }
   }
 }
 

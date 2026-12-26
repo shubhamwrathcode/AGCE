@@ -323,7 +323,7 @@ const OnboardingCddScreen = () => {
           payload[q.other_input.field] = otherVal;
         }
       });
-      console.log(payload, '====payload');
+      // console.log(payload, '====payload');
 
       const result = await appOperation.customer.cddSubmit(payload);
 

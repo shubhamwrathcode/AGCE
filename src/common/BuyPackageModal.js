@@ -44,7 +44,7 @@ const BuyPackageModal = ({ visible, onClose, packages, WalletTypes, onNext, them
     onNext(data);
   };
 
-  console.log(amount, "amount")
+  // console.log(amount, "amount")
 
 
   return (

@@ -179,7 +179,7 @@ export const SocketProvider = ({ children }) => {
 
   const setFuturesHistoryTab = useCallback((tab, skip = 0, limit = 50) => {
     if (socketService.getSocket()?.connected) {
-      console.log("Futures set history tab");
+      // console.log("Futures set history tab");
 
       socketService.emit('futures:set_history_tab', {
         tab,

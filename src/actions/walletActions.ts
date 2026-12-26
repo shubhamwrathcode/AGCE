@@ -100,9 +100,9 @@ export const getUserPortfolio = (id: any, options?: { useGlobalLoader?: boolean 
   const walletType = String(id ?? "").trim();
   if (!walletType) {
     if (__DEV__) {
-      console.warn(
-        "[Wallet] getUserPortfolio skipped: empty walletType (use getAllWalletsPortfolio for overview total)",
-      );
+      // console.warn(
+        // "[Wallet] getUserPortfolio skipped: empty walletType (use getAllWalletsPortfolio for overview total)",
+      // );
     }
     return;
   }

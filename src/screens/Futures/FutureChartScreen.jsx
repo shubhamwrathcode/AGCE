@@ -525,7 +525,7 @@ const FutureChartScreen = () => {
     try {
       await dispatch(addToFavorites({ pair_id: mergedPair._id }));
     } catch (e) {
-      console.log("Favorite toggle error", e);
+      // console.log("Favorite toggle error", e);
     } finally {
       setFavLoading(false);
     }
@@ -984,10 +984,10 @@ const FutureChartScreen = () => {
   }, [theme, pairBase, pairQuote]);
 
   useEffect(() => {
-    console.log("FutureChart URL ===>", chartUri);
+    // console.log("FutureChart URL ===>", chartUri);
   }, [chartUri]);
 
-  console.log(chartUri, '==charturi');
+  // console.log(chartUri, '==charturi');
 
 
 
@@ -1058,7 +1058,7 @@ const FutureChartScreen = () => {
       }
     };
   }, [webViewReady]);
-  console.log(themeColors.background, '====bgcolor')
+  // console.log(themeColors.background, '====bgcolor')
   const showSkeleton = !chartRevealed;
   const bg = themeColors.background ?? "transparent";
   const liveChangePct = liveMarketStats?.changePct ?? pairChange;

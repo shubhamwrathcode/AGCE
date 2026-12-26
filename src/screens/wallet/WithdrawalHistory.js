@@ -141,7 +141,7 @@ const WithdrawalHistory = () => {
 
   const cardBorderColor = isDark ? themeColors.border : lightTheme.input;
   const data = activeTab === "address" ? (Array.isArray(withdrawHistory) ? withdrawHistory : []) : (Array.isArray(interalWalletHistory) ? interalWalletHistory : []);
-console.log("Here is the data ",data)
+// console.log("Here is the data ",data)
   const renderCard = (item, index, isLast) => {
     const isAddress = activeTab === "address";
     const status = withdrawHistoryStatusLabel(item, isAddress);

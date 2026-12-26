@@ -444,7 +444,7 @@ const BuyOptions = () => {
         );
       }
     } catch (error) {
-      console.error("⚠️ handlePlaceOrder error:", error);
+      // console.error("⚠️ handlePlaceOrder error:", error);
 
       // --- Graceful error display ---
       const msg =

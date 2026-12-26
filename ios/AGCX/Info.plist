@@ -17,7 +17,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-     <string>2.0.4</string>
+	<string>2.0.4</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleURLTypes</key>
@@ -43,12 +43,12 @@
 			</array>
 		</dict>
 	</array>
+	<key>CFBundleVersion</key>
+	<string>16</string>
 	<key>GIDClientID</key>
 	<string>79105712683-ar8pvcfqv1nprrdpbi0o6gefjn637fd0.apps.googleusercontent.com</string>
 	<key>GIDServerClientID</key>
 	<string>79105712683-trmuln9ls862v3amdlpn4uu2tam5n07d.apps.googleusercontent.com</string>
-	<key>CFBundleVersion</key>
-    <string>16</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>
@@ -64,8 +64,6 @@
 	<string>AGCX requires camera access to scan QR codes for wallet addresses, payments, and KYC identity verification.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>AGCX uses Face ID to confirm it is you when signing in or verifying with a passkey.</string>
-	<!-- <key>NSLocationWhenInUseUsageDescription</key>
-	<string>AGCX requires access to your location to comply with regional financial regulations, verify trading eligibility, and protect your account security.</string> -->
 	<key>NSMicrophoneUsageDescription</key>
 	<string>AGCX requires microphone access for identity verification and audio recording during KYC checks.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
@@ -91,14 +89,19 @@
 		<string>Inter_18pt-Thin.ttf</string>
 		<string>Inter_18pt-ThinItalic.ttf</string>
 	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+		<string>fetch</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
-	<key>UIStatusBarStyle</key>
-	<string>UIStatusBarStyleLightContent</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>armv7</string>
 	</array>
+	<key>UIStatusBarStyle</key>
+	<string>UIStatusBarStyleLightContent</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
@@ -111,9 +114,5 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>remote-notification</string>
-	</array>
 </dict>
 </plist>

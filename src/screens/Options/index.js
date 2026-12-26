@@ -388,9 +388,9 @@ const OptionsScreen = ({ hideTopTabs = false }) => {
   }, [price, quantity, selectedPair?.buy_price, fees]);
 
   const handleSelecteContract = async (contract) => {
-    console.log(socketRef.current,"socketRef.current outside");
-    console.log(contract?.symbol,"contract?.symbol outside");
-    console.log(selectedContract?.symbol,"selectedContract?.symbol outside");
+    // console.log(socketRef.current,"socketRef.current outside");
+    // console.log(contract?.symbol,"contract?.symbol outside");
+    // console.log(selectedContract?.symbol,"selectedContract?.symbol outside");
     // if (contract?.symbol === selectedContract?.symbol) return;
     setSelectedContract(contract);
     setPrice(contract?.lastPrice);
@@ -399,9 +399,9 @@ const OptionsScreen = ({ hideTopTabs = false }) => {
 
     if (!contract?.symbol) return;
     if (!contract?.symbol || !socketRef.current) return;
-    console.log(socketRef.current,"socketRef.current inside");
-    console.log(contract?.symbol,"contract?.symbol inside");
-    console.log(selectedContract?.symbol,"selectedContract?.symbol inside");
+    // console.log(socketRef.current,"socketRef.current inside");
+    // console.log(contract?.symbol,"contract?.symbol inside");
+    // console.log(selectedContract?.symbol,"selectedContract?.symbol inside");
 
     NavigationService.navigate(BUY_OPTIONS_SCREEN, {
       item: contract,
@@ -435,9 +435,9 @@ const OptionsScreen = ({ hideTopTabs = false }) => {
 
     socketRef.current = ws;
 
-    ws.onopen = () => console.log("✅ Connected to Binance Options stream");
-    ws.onclose = () => console.log("❌ Disconnected from Binance stream");
-    ws.onerror = (err) => console.error("⚠️ Binance WebSocket Error:", err);
+    ws.onopen = () => { /* console.log("✅ Connected to Binance Options stream") */ };
+    ws.onclose = () => { /* console.log("❌ Disconnected from Binance stream") */ };
+    ws.onerror = (err) => { /* console.error("⚠️ Binance WebSocket Error:", err) */ };
 
     ws.onmessage = (event) => {
       try {
@@ -461,7 +461,7 @@ const OptionsScreen = ({ hideTopTabs = false }) => {
           });
         }
       } catch (err) {
-        console.error("Parse error:", err);
+        // console.error("Parse error:", err);
       }
     };
 

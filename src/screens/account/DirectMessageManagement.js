@@ -213,7 +213,7 @@ const DirectMessageManagement = () => {
         };
         setPrefs(merged);
       } catch (err) {
-        console.log("Error fetching alert settings", err);
+        // console.log("Error fetching alert settings", err);
       }
     })();
     return () => {
@@ -238,7 +238,7 @@ const DirectMessageManagement = () => {
         Toast.showWithGravity(res?.message || "Could not save alert settings.", Toast.SHORT, Toast.BOTTOM);
       }
     } catch (err) {
-      console.log("Error updating alert settings", err);
+      // console.log("Error updating alert settings", err);
       Toast.showWithGravity("Failed to save settings.", Toast.SHORT, Toast.BOTTOM);
     }
   }, []);

@@ -47,7 +47,7 @@ const PhoneSettingsScreen = () => {
           setHasPasskey(list.length > 0);
         }
       } catch (err) {
-        console.warn('[AddPhoneNumberScreen] Error fetching passkeys:', err);
+        // console.warn('[AddPhoneNumberScreen] Error fetching passkeys:', err);
       }
     };
     void fetchPasskeys();

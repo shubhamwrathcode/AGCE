@@ -161,7 +161,7 @@ const MarginBorrowRepayHistory = ({ route }) => {
       const opts = { page: pageNum, limit, from, to, start_date: from, end_date: to };
       if (!isCross && pairId) opts.pairId = pairId;
 
-      console.log(`[MarginHistory] Fetching: tab=${activeTab}, isCross=${isCross}, opts=`, opts);
+      // console.log(`[MarginHistory] Fetching: tab=${activeTab}, isCross=${isCross}, opts=`, opts);
 
       let res;
       const apiTab = activeTab === "date" ? "borrow" : activeTab;
@@ -184,7 +184,7 @@ const MarginBorrowRepayHistory = ({ route }) => {
         }
       }
 
-      console.log(`[MarginHistory] Response:`, res?.success, res?.data?.length);
+      // console.log(`[MarginHistory] Response:`, res?.success, res?.data?.length);
 
       if (res?.success) {
         const items = res.data || [];
@@ -199,7 +199,7 @@ const MarginBorrowRepayHistory = ({ route }) => {
         setHasMore(false);
       }
     } catch (e) {
-      console.log(`[MarginHistory] Error:`, e);
+      // console.log(`[MarginHistory] Error:`, e);
       if (!isLoadMore) setData([]);
       setHasMore(false);
     } finally {

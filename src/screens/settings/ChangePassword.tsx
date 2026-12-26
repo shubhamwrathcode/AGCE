@@ -161,7 +161,7 @@ const ChangePassword = () => {
         newPassword,
         confirmNewPassword: confirmPassword
       };
-      console.log("Changing Login Password with payload:", loginPayload);
+      // console.log("Changing Login Password with payload:", loginPayload);
       const success = await dispatch(securityChangePasswordAction(loginPayload));
       if (success) {
         navigation.goBack();
@@ -187,7 +187,7 @@ const ChangePassword = () => {
         const signId = emailId || profileMobile;
         const uid = await dispatch(verifySecurityPasskey(signId));
         if (!uid) {
-          console.log("Passkey verification failed or cancelled");
+          // console.log("Passkey verification failed or cancelled");
           return;
         }
         verifyRes = { success: true, data: { userId: uid } };
@@ -198,7 +198,7 @@ const ChangePassword = () => {
         }));
       }
 
-      console.log("Verification Response:", verifyRes);
+      // console.log("Verification Response:", verifyRes);
       if (verifyRes?.success) {
         if (isFund) {
           // Fund password remains single flow if it doesn't have existing, 
@@ -233,7 +233,7 @@ const ChangePassword = () => {
       code: otp,
       type: verifyMethod
     };
-    console.log("Setting Fund Password (Direct Call) with payload:", fundPayload);
+    // console.log("Setting Fund Password (Direct Call) with payload:", fundPayload);
     const success = await dispatch(securityAddFundPasswordAction(fundPayload));
     if (success) {
       navigation.goBack();

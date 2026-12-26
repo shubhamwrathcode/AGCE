@@ -51,19 +51,19 @@ const ConfirmEmergencyContact = () => {
 
   useEffect(() => {
     const checkPasskeys = async () => {
-      console.log('[DEBUG][ConfirmEmergencyContact] Checking passkey availability...');
+      // console.log('[DEBUG][ConfirmEmergencyContact] Checking passkey availability...');
       try {
         const res = await dispatch(getPasskeyList());
-        console.log('[DEBUG][ConfirmEmergencyContact] getPasskeyList Response:', JSON.stringify(res, null, 2));
+        // console.log('[DEBUG][ConfirmEmergencyContact] getPasskeyList Response:', JSON.stringify(res, null, 2));
         if (res?.success && res.data?.passkeys?.length > 0) {
-          console.log('[DEBUG][ConfirmEmergencyContact] Passkey found on account!');
+          // console.log('[DEBUG][ConfirmEmergencyContact] Passkey found on account!');
           setHasPasskey(true);
         } else {
-          console.log('[DEBUG][ConfirmEmergencyContact] No passkey found on account.');
+          // console.log('[DEBUG][ConfirmEmergencyContact] No passkey found on account.');
           setHasPasskey(false);
         }
       } catch (err) {
-        console.log('[DEBUG][ConfirmEmergencyContact] checkPasskeys Error:', err);
+        // console.log('[DEBUG][ConfirmEmergencyContact] checkPasskeys Error:', err);
         setHasPasskey(false);
       } finally {
         setCheckingPasskey(false);
@@ -128,9 +128,9 @@ const ConfirmEmergencyContact = () => {
   }, [route.params, navigation]);
 
   const handleSaveContact = async () => {
-    console.log('[DEBUG][ConfirmEmergencyContact] handleSaveContact triggered. hasPasskey:', hasPasskey);
+    // console.log('[DEBUG][ConfirmEmergencyContact] handleSaveContact triggered. hasPasskey:', hasPasskey);
     if (isSaving) {
-      console.log('[DEBUG][ConfirmEmergencyContact] Already saving, skipping click.');
+      // console.log('[DEBUG][ConfirmEmergencyContact] Already saving, skipping click.');
       return;
     }
 

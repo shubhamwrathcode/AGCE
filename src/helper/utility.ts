@@ -196,7 +196,7 @@ export const onAppStart = async (store: ToolkitStore<EmptyObject & { auth: { isL
       store.dispatch(setTheme(theme as string));
     }
   } catch (e) {
-    console.error("On app start error:", e);
+    // console.error("On app start error:", e);
   }
 };
 

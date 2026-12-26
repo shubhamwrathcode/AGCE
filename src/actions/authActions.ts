@@ -143,7 +143,7 @@ export const getAppVersion =
         const response: any = await appOperation.guest.app_version();
         if (response.success) {
           // showError(response.message);
-          console.log(response, '====response=====app version')
+          // console.log(response, '====response=====app version')
 
           dispatch(setAppVersion(response.data));
         }
@@ -165,23 +165,23 @@ export const register =
       dispatch(setLoading(true));
       const body = data as any;
       if (__DEV__) {
-        console.log('[register_email] request', {
-          email: body?.email,
-          hasPassword: !!body?.password,
-          referral_code: body?.referral_code || undefined,
-          hasCaptchaToken: !!body?.token,
-        });
+        // console.log('[register_email] request', {
+          // email: body?.email,
+          // hasPassword: !!body?.password,
+          // referral_code: body?.referral_code || undefined,
+          // hasCaptchaToken: !!body?.token,
+        // });
       }
       const response: any = await appOperation.guest.register_email(data);
       if (__DEV__) {
-        console.log('[register_email] API response:', JSON.stringify(response, null, 2));
+        // console.log('[register_email] API response:', JSON.stringify(response, null, 2));
       }
       if (!response.success) {
         showError(response.message);
       } else {
         const tok = extractTokenFromAuthResponse(response);
         if (__DEV__) {
-          console.log('[register_email] extracted token (preview):', tok?.token ? `${tok.token.slice(0, 12)}…` : '(none)');
+          // console.log('[register_email] extracted token (preview):', tok?.token ? `${tok.token.slice(0, 12)}…` : '(none)');
         }
         await persistSignupSessionToken(tok ?? response?.token);
         NavigationService.navigate(NAVIGATION_AUTH_STACK, {
@@ -189,7 +189,7 @@ export const register =
         });
       }
     } catch (e: any) {
-      console.log('[register_email] API error:', e?.message ?? e, e?.response ?? '');
+      // console.log('[register_email] API error:', e?.message ?? e, e?.response ?? '');
       logger(e);
       showError(e?.response?.data?.message || e?.message || 'Registration failed. Please try again.');
     } finally {
@@ -204,17 +204,17 @@ export const registerWithPhone =
       dispatch(setLoading(true));
       const body = data as any;
       if (__DEV__) {
-        console.log('[register_phone] request', {
-          phone: body?.phone,
-          country_code: body?.country_code,
-          hasPassword: !!body?.password,
-          referral_code: body?.referral_code || undefined,
-          hasCaptchaToken: !!body?.token,
-        });
+        // console.log('[register_phone] request', {
+          // phone: body?.phone,
+          // country_code: body?.country_code,
+          // hasPassword: !!body?.password,
+          // referral_code: body?.referral_code || undefined,
+          // hasCaptchaToken: !!body?.token,
+        // });
       }
       const response: any = await appOperation.guest.register_phone(data);
       if (__DEV__) {
-        console.log('[register_phone] API response:', JSON.stringify(response, null, 2));
+        // console.log('[register_phone] API response:', JSON.stringify(response, null, 2));
       }
       if (!response.success) {
         showError(response.message);
@@ -223,7 +223,7 @@ export const registerWithPhone =
         showSuccess(response?.message);
         const tok = extractTokenFromAuthResponse(response);
         if (__DEV__) {
-          console.log('[register_phone] extracted token (preview):', tok?.token ? `${tok.token.slice(0, 12)}…` : '(none)');
+          // console.log('[register_phone] extracted token (preview):', tok?.token ? `${tok.token.slice(0, 12)}…` : '(none)');
         }
         await persistSignupSessionToken(tok ?? response?.token);
         handleClearCaptcha();
@@ -232,7 +232,7 @@ export const registerWithPhone =
         });
       }
     } catch (e: any) {
-      console.log('[register_phone] API error:', e?.message ?? e, e?.response ?? '');
+      // console.log('[register_phone] API error:', e?.message ?? e, e?.response ?? '');
       logger(e);
       showError(e?.response?.data?.message || e?.message || 'Registration failed. Please try again.');
       handleClearCaptcha();
@@ -247,7 +247,6 @@ export const googleRegister =
     try {
       dispatch(setLoading(true));
       const response: any = await appOperation.guest.register_google(data);
-      console.log(response, '====response-=========');
 
       if (!response.success) {
         showError(response.message);
@@ -261,7 +260,7 @@ export const googleRegister =
         await dispatch(getUserProfile(false, true));
       }
     } catch (e: any) {
-      console.log('[third-party-signup] API error:', e?.message ?? e, e?.response ?? '');
+      // console.log('[third-party-signup] API error:', e?.message ?? e, e?.response ?? '');
       logger(e);
       showError(e?.message);
       handleClearCaptcha();
@@ -470,24 +469,24 @@ export const login = (data: LoginProps & { token?: string }) => async (
     } catch {
       // ignore
     }
-    console.log("[Login][API] request user/login", {
-      email_or_phone: data?.email_or_phone,
-      hasPassword: !!data?.password,
-      hasCaptchaToken: !!data?.token,
-      deviceId,
-      platform,
-    });
+    // console.log("[Login][API] request user/login", {
+      // email_or_phone: data?.email_or_phone,
+      // hasPassword: !!data?.password,
+      // hasCaptchaToken: !!data?.token,
+      // deviceId,
+      // platform,
+    // });
     const response: any = await appOperation.guest.login(data);
 
-    console.log("[Login][API] response", {
-      success: response?.success,
-      code: response?.code,
-      message: response?.message,
-      data: response?.data,
-      full: response,
-    });
+    // console.log("[Login][API] response", {
+      // success: response?.success,
+      // code: response?.code,
+      // message: response?.message,
+      // data: response?.data,
+      // full: response,
+    // });
     if (!response.success) {
-      console.log("[Login][API] success=false body", JSON.stringify(response));
+      // console.log("[Login][API] success=false body", JSON.stringify(response));
       if (response?.code == 403) {
         const failMsg = loginFailMessage(response);
         if (isSuspendedMessage(failMsg)) {
@@ -573,24 +572,24 @@ export const login = (data: LoginProps & { token?: string }) => async (
   } catch (e: any) {
     logger(e);
     const errMsg = e?.response?.data?.message ?? e?.message ?? 'An error occurred. Please try again later.';
-    console.log("[Login][API] CATCH — this is likely the device-block toast path", {
-      errMsg,
-      code: e?.code,
-      message: e?.message,
-      error: e?.error,
-      status: e?.status,
-      keys: e && typeof e === "object" ? Object.keys(e) : [],
-      responseData: e?.response?.data,
-      data: e?.data,
-      full: e,
-      json: (() => {
-        try {
-          return JSON.stringify(e);
-        } catch {
-          return String(e);
-        }
-      })(),
-    });
+    // console.log("[Login][API] CATCH — this is likely the device-block toast path", {
+      // errMsg,
+      // code: e?.code,
+      // message: e?.message,
+      // error: e?.error,
+      // status: e?.status,
+      // keys: e && typeof e === "object" ? Object.keys(e) : [],
+      // responseData: e?.response?.data,
+      // data: e?.data,
+      // full: e,
+      // json: (() => {
+        // try {
+          // return JSON.stringify(e);
+        // } catch {
+          // return String(e);
+        // }
+      // })(),
+    // });
     showError(errMsg);
     if (e?.code == 403) {
       if (isSuspendedMessage(errMsg)) {
@@ -618,9 +617,7 @@ export const login = (data: LoginProps & { token?: string }) => async (
 export const googleLogin = (data: any) => async (dispatch: AppDispatch) => {
   try {
     dispatch(setLoading(true));
-    console.log('[DEBUG] googleLogin payload:', data);
     const response: any = await appOperation.guest.google_login(data);
-    console.log('[DEBUG] googleLogin response:', response);
 
     if (!response.success) {
       showError(response.message);
@@ -630,7 +627,7 @@ export const googleLogin = (data: any) => async (dispatch: AppDispatch) => {
       await dispatch(getUserProfile(false, true));
     }
   } catch (e: any) {
-    console.log('[DEBUG] googleLogin THREW ERROR:', e);
+    // console.log('[DEBUG] googleLogin THREW ERROR:', e);
     // console.log('[DEBUG] googleLogin ERROR RESPONSE:', e?.response?.data || e?.response || e);
     logger(e);
     const errMsg = e?.response?.data?.message ?? e?.message ?? '';
@@ -757,7 +754,7 @@ export const verifyOtp = (
     dispatch(setLoadingOtp(true));
     const response: any = await appOperation.guest.verify_otp(data);
     if (__DEV__) {
-      console.log('[verify-registration-otp] API response:', JSON.stringify(response, null, 2));
+      // console.log('[verify-registration-otp] API response:', JSON.stringify(response, null, 2));
     }
 
     if (!response.success) {
@@ -772,7 +769,7 @@ export const verifyOtp = (
       setOtp('');
       const tok = extractTokenFromAuthResponse(response);
       if (__DEV__) {
-        console.log('[verify-registration-otp] extracted token (preview):', tok?.token ? `${tok.token.slice(0, 12)}…` : '(unchanged — using token from register)');
+        // console.log('[verify-registration-otp] extracted token (preview):', tok?.token ? `${tok.token.slice(0, 12)}…` : '(unchanged — using token from register)');
       }
       if (tok) {
         await persistSignupSessionToken(tok);
@@ -816,10 +813,10 @@ export const verifyUser = (data: { email_or_phone: string; otp: string; type: nu
     if (pending2FA?.challengeId) payload.challenge_id = pending2FA.challengeId;
     if (pending2FA?.tempToken) payload.tempToken = pending2FA.tempToken;
 
-    console.log('[verify-otp] payload:', payload);
+    // console.log('[verify-otp] payload:', payload);
 
     const response: any = await appOperation.guest.verify_fac_otp(payload as any);
-    console.log('[verify-otp] response:', response);
+    // console.log('[verify-otp] response:', response);
 
     if (response?.success) {
       if (response?.data?.verification_complete === false) {
@@ -915,48 +912,48 @@ const isRpIdMismatchForAndroid = (rpIdFromServer: string) => {
 export const verifyPasskeyLogin = (signId: string, silent = false) => async (dispatch: AppDispatch, getState: () => any) => {
   const logPrefix = `[Passkey][verifyPasskeyLogin][${signId}]`;
   try {
-    console.log(`${logPrefix} START silent=${silent}`);
+    // console.log(`${logPrefix} START silent=${silent}`);
     if (!Passkey.isSupported()) {
-      console.warn(`${logPrefix} FAIL - Passkey not supported on device`);
+      // console.warn(`${logPrefix} FAIL - Passkey not supported on device`);
       if (!silent) showError('Passkeys are not supported on this device');
       return false;
     }
     dispatch(setLoading(true));
-    console.log(`${logPrefix} Step 1/4 - fetching auth options...`);
+    // console.log(`${logPrefix} Step 1/4 - fetching auth options...`);
     const optionsRes: any = await appOperation.guest.passkeyGetAuthOptions(signId);
-    console.log(`${logPrefix} Step 1/4 - optionsRes:`, JSON.stringify(optionsRes));
+    // console.log(`${logPrefix} Step 1/4 - optionsRes:`, JSON.stringify(optionsRes));
     if (!optionsRes?.success || !optionsRes?.data) {
-      console.warn(`${logPrefix} FAIL at Step 1/4 - could not get auth options`, optionsRes?.message);
+      // console.warn(`${logPrefix} FAIL at Step 1/4 - could not get auth options`, optionsRes?.message);
       if (!silent) showError(optionsRes?.message || 'Failed to get passkey options');
       return false;
     }
     const opts = optionsRes.data;
     const { request, rpIdFromServer, rawChallenge } = buildPasskeyAssertionRequest(opts);
-    console.log('[Passkey] rpIdFromServer:', rpIdFromServer, 'PASSKEY_RP_ID:', PASSKEY_RP_ID);
+    // console.log('[Passkey] rpIdFromServer:', rpIdFromServer, 'PASSKEY_RP_ID:', PASSKEY_RP_ID);
     if (isRpIdMismatchForAndroid(rpIdFromServer)) {
-      console.warn('[Passkey][verifyPasskeyLogin] rpId mismatch - skipping native prompt', {
-        server: rpIdFromServer,
-        configured: PASSKEY_RP_ID,
-      });
+      // console.warn('[Passkey][verifyPasskeyLogin] rpId mismatch - skipping native prompt', {
+        // server: rpIdFromServer,
+        // configured: PASSKEY_RP_ID,
+      // });
       if (!silent) showError('Passkey is not configured for this app. Please sign in with password.');
       return false;
     }
-    console.log('[Passkey][verifyPasskeyLogin] options', {
-      signId,
-      rpId: request.rpId,
-      hasAllowCredentials: !!request.allowCredentials?.length,
-      challengeLen: typeof request.challenge === 'string' ? request.challenge.length : null,
-      challengePreview:
-        typeof request.challenge === 'string'
-          ? `${request.challenge.slice(0, 6)}…${request.challenge.slice(-6)}`
-          : null,
-    });
-    console.log(`${logPrefix} Step 2/4 - calling native passkey assertion`, {
-      rpId: request.rpId,
-      userVerification: request.userVerification,
-      allowCredentials: request.allowCredentials?.length ?? 0,
-      platform: Platform.OS,
-    });
+    // console.log('[Passkey][verifyPasskeyLogin] options', {
+      // signId,
+      // rpId: request.rpId,
+      // hasAllowCredentials: !!request.allowCredentials?.length,
+      // challengeLen: typeof request.challenge === 'string' ? request.challenge.length : null,
+      // challengePreview:
+        // typeof request.challenge === 'string'
+          // ? `${request.challenge.slice(0, 6)}…${request.challenge.slice(-6)}`
+          // : null,
+    // });
+    // console.log(`${logPrefix} Step 2/4 - calling native passkey assertion`, {
+      // rpId: request.rpId,
+      // userVerification: request.userVerification,
+      // allowCredentials: request.allowCredentials?.length ?? 0,
+      // platform: Platform.OS,
+    // });
     // Hide global loading modal — it blocks the native passkey sheet (especially iOS Face ID).
     dispatch(setLoading(false));
     await waitForPasskeyNativePrompt();
@@ -966,12 +963,12 @@ export const verifyPasskeyLogin = (signId: string, silent = false) => async (dis
       credential = await getNativePasskeyAssertion(request);
     } catch (e: any) {
       const msg = String(e?.message ?? e?.error ?? '');
-      console.error(`${logPrefix} FAIL at Step 2/4 - native assertion threw`, {
-        name: e?.name,
-        code: e?.code,
-        message: e?.message,
-        raw: e,
-      });
+      // console.error(`${logPrefix} FAIL at Step 2/4 - native assertion threw`, {
+        // name: e?.name,
+        // code: e?.code,
+        // message: e?.message,
+        // raw: e,
+      // });
       if (isPasskeyAssociatedDomainError(e) || /incoming request cannot be validated/i.test(msg)) {
         if (!silent) showError(
           Platform.OS === 'ios'
@@ -986,14 +983,14 @@ export const verifyPasskeyLogin = (signId: string, silent = false) => async (dis
       return false;
     }
     if (!credential) {
-      console.warn(`${logPrefix} FAIL at Step 2/4 - user cancelled or no credential returned`);
+      // console.warn(`${logPrefix} FAIL at Step 2/4 - user cancelled or no credential returned`);
       if (!silent) showError('Authentication was cancelled');
       return false;
     }
-    console.log(`${logPrefix} Step 2/4 - credential acquired`, {
-      type: (credential as any)?.type,
-      id: (credential as any)?.id,
-    });
+    // console.log(`${logPrefix} Step 2/4 - credential acquired`, {
+      // type: (credential as any)?.type,
+      // id: (credential as any)?.id,
+    // });
     logPasskeyAssertionDebug('verifyPasskeyLogin', credential, rawChallenge);
 
     const normalizedCredential = normalizePasskeyAssertionCredential(credential);
@@ -1003,14 +1000,14 @@ export const verifyPasskeyLogin = (signId: string, silent = false) => async (dis
       clientType: 'mobile',
       platform: Platform.OS,
     };
-    console.warn(`${logPrefix} Step 3/4 - auth/verify payload summary`, {
-      signId,
-      credentialId: normalizedCredential?.id,
-      origin: extractOriginFromCredential(normalizedCredential) || '(unknown)',
-      hasSignature: !!normalizedCredential?.response?.signature,
-      clientType: verifyPayload.clientType,
-      platform: verifyPayload.platform,
-    });
+    // console.warn(`${logPrefix} Step 3/4 - auth/verify payload summary`, {
+      // signId,
+      // credentialId: normalizedCredential?.id,
+      // origin: extractOriginFromCredential(normalizedCredential) || '(unknown)',
+      // hasSignature: !!normalizedCredential?.response?.signature,
+      // clientType: verifyPayload.clientType,
+      // platform: verifyPayload.platform,
+    // });
 
     dispatch(setLoading(true));
     let verifyRes: any;
@@ -1021,9 +1018,9 @@ export const verifyPasskeyLogin = (signId: string, silent = false) => async (dis
         userAgent: getMobilePasskeyUserAgent(),
       });
     } catch (verifyErr: any) {
-      console.error(`${logPrefix} Step 3/4 - auth/verify REJECTED`, JSON.stringify(verifyErr));
+      // console.error(`${logPrefix} Step 3/4 - auth/verify REJECTED`, JSON.stringify(verifyErr));
       if (isPasskeyOriginMismatchError(verifyErr)) {
-        console.error(`${logPrefix} ORIGIN MISMATCH - app signing cert may not match backend whitelist`);
+        // console.error(`${logPrefix} ORIGIN MISMATCH - app signing cert may not match backend whitelist`);
       }
       if (!silent) {
         showError(
@@ -1034,23 +1031,23 @@ export const verifyPasskeyLogin = (signId: string, silent = false) => async (dis
       }
       return false;
     }
-    console.log(`${logPrefix} Step 3/4 - verifyRes:`, JSON.stringify(verifyRes));
+    // console.log(`${logPrefix} Step 3/4 - verifyRes:`, JSON.stringify(verifyRes));
     if (!verifyRes?.success) {
-      console.warn(`${logPrefix} FAIL at Step 3/4 - backend verify failed`, verifyRes);
+      // console.warn(`${logPrefix} FAIL at Step 3/4 - backend verify failed`, verifyRes);
       if (!silent) showError(verifyRes?.message || 'Passkey verification failed');
       return false;
     }
-    console.log(`${logPrefix} Step 4/4 - completing login...`);
+    // console.log(`${logPrefix} Step 4/4 - completing login...`);
     const completeRes: any = await appOperation.guest.completePasskeyLogin(signId, verifyRes.data || {});
     const sessionToken = extractTokenFromAuthResponse(completeRes);
-    console.log(`${logPrefix} Step 4/4 - completeRes:`, {
-      success: completeRes?.success,
-      message: completeRes?.message,
-      hasToken: !!sessionToken?.token,
-      tokenPreview: sessionToken?.token ? `${sessionToken.token.slice(0, 12)}…` : null,
-    });
+    // console.log(`${logPrefix} Step 4/4 - completeRes:`, {
+      // success: completeRes?.success,
+      // message: completeRes?.message,
+      // hasToken: !!sessionToken?.token,
+      // tokenPreview: sessionToken?.token ? `${sessionToken.token.slice(0, 12)}…` : null,
+    // });
     if (!completeRes?.success || !sessionToken?.token) {
-      console.warn(`${logPrefix} FAIL at Step 4/4 - login complete failed`, completeRes);
+      // console.warn(`${logPrefix} FAIL at Step 4/4 - login complete failed`, completeRes);
       if (!silent) showError(completeRes?.message || 'Login failed');
       return false;
     }
@@ -1062,10 +1059,10 @@ export const verifyPasskeyLogin = (signId: string, silent = false) => async (dis
     const remaining = availableMethods.filter((m: any) => !currentCompleted.includes(Number(m.type)));
 
     if (pending2FA?.verificationMode === 'ALL_REQUIRED' && remaining.length > 0) {
-      console.log(`${logPrefix} SUCCESS - passkey verified, 2FA still required`, {
-        remainingMethods: remaining.length,
-        completedMethods: currentCompleted,
-      });
+      // console.log(`${logPrefix} SUCCESS - passkey verified, 2FA still required`, {
+        // remainingMethods: remaining.length,
+        // completedMethods: currentCompleted,
+      // });
       showSuccess(completeRes?.message ?? 'Passkey verified');
       dispatch(updatePending2FA({
         completedMethods: currentCompleted,
@@ -1076,7 +1073,7 @@ export const verifyPasskeyLogin = (signId: string, silent = false) => async (dis
       return true;
     }
 
-    console.log(`${logPrefix} SUCCESS - logging in and navigating to main app`);
+    // console.log(`${logPrefix} SUCCESS - logging in and navigating to main app`);
     showSuccess(completeRes?.message ?? 'Login successful');
     await persistSignupSessionToken(sessionToken);
     NavigationService.resetToMainApp(NAVIGATION_BOTTOM_TAB_STACK);
@@ -1084,19 +1081,19 @@ export const verifyPasskeyLogin = (signId: string, silent = false) => async (dis
     dispatch(getUserProfile());
     return true;
   } catch (e: any) {
-    console.error(`${logPrefix} UNEXPECTED ERROR`, {
-      name: e?.name,
-      code: e?.code,
-      message: e?.message,
-      stack: e?.stack,
-    });
+    // console.error(`${logPrefix} UNEXPECTED ERROR`, {
+      // name: e?.name,
+      // code: e?.code,
+      // message: e?.message,
+      // stack: e?.stack,
+    // });
     logger(e);
     const msg = String(e?.message ?? e?.error ?? '');
     if (e?.name === 'NotAllowedError' || /cancelled|cancel/i.test(msg)) {
-      console.warn(`${logPrefix} FAIL - user cancelled passkey prompt`);
+      // console.warn(`${logPrefix} FAIL - user cancelled passkey prompt`);
       if (!silent) showError('Authentication was cancelled. Try again or use another method.');
     } else {
-      console.warn(`${logPrefix} FAIL - passkey authentication error`);
+      // console.warn(`${logPrefix} FAIL - passkey authentication error`);
       if (!silent) showError(e?.message || 'Passkey authentication failed');
     }
     if (e?.code == 403) {
@@ -1114,19 +1111,19 @@ export const verifyPasskeyLogin = (signId: string, silent = false) => async (dis
 export const passkeyDiscoverableLogin = () => async (dispatch: AppDispatch) => {
   try {
     const isSupported = Passkey.isSupported();
-    console.log('[Passkey][1] Passkey.isSupported():', isSupported);
+    // console.log('[Passkey][1] Passkey.isSupported():', isSupported);
     if (!isSupported) {
       showError('Passkeys are not supported on this device');
       return false;
     }
     dispatch(setLoading(true));
 
-    console.log('[Passkey][2] Requesting discoverable auth options from API (security/passkey/discoverable/options)...');
+    // console.log('[Passkey][2] Requesting discoverable auth options from API (security/passkey/discoverable/options)...');
     const optionsRes: any = await appOperation.guest.passkeyDiscoverableAuthOptions();
-    console.log('[Passkey][3] API Auth Options Response:', JSON.stringify(optionsRes, null, 2));
+    // console.log('[Passkey][3] API Auth Options Response:', JSON.stringify(optionsRes, null, 2));
 
     if (!optionsRes?.success || !optionsRes?.data) {
-      console.error('[Passkey][ERROR] Auth options API failed or returned success=false:', optionsRes);
+      // console.error('[Passkey][ERROR] Auth options API failed or returned success=false:', optionsRes);
       showError(optionsRes?.message || 'Failed to get authentication options');
       return false;
     }
@@ -1136,21 +1133,21 @@ export const passkeyDiscoverableLogin = () => async (dispatch: AppDispatch) => {
     const challengeForNative = maybeBase64ToBase64Url(rawChallenge);
     const rpIdFromServer = String(opts.rpId || opts.rp?.id || '').trim();
 
-    console.log('[Passkey][4] Parsed Options Config:', {
-      rpIdFromServer,
-      configuredRPID: PASSKEY_RP_ID,
-      rawChallenge,
-      challengeForNative,
-      timeout: opts.timeout,
-      userVerification: opts.userVerification,
-      allowCredentialsCount: opts.allowCredentials?.length || 0,
-    });
+    // console.log('[Passkey][4] Parsed Options Config:', {
+      // rpIdFromServer,
+      // configuredRPID: PASSKEY_RP_ID,
+      // rawChallenge,
+      // challengeForNative,
+      // timeout: opts.timeout,
+      // userVerification: opts.userVerification,
+      // allowCredentialsCount: opts.allowCredentials?.length || 0,
+    // });
 
     if (isRpIdMismatchForAndroid(rpIdFromServer)) {
-      console.warn('[Passkey][discoverable] rpId mismatch - skipping native prompt', {
-        server: rpIdFromServer,
-        configured: PASSKEY_RP_ID,
-      });
+      // console.warn('[Passkey][discoverable] rpId mismatch - skipping native prompt', {
+        // server: rpIdFromServer,
+        // configured: PASSKEY_RP_ID,
+      // });
       showError('Passkey is not configured for this app. Please sign in with password.');
       return false;
     }
@@ -1166,30 +1163,30 @@ export const passkeyDiscoverableLogin = () => async (dispatch: AppDispatch) => {
     };
     // Discoverable login must not send allowCredentials. Android already omitted them;
     // iOS fails if those IDs belong to Android/web and not iCloud Keychain.
-    console.log('[Passkey][5] Native assertion request:', JSON.stringify(request, null, 2));
+    // console.log('[Passkey][5] Native assertion request:', JSON.stringify(request, null, 2));
 
     dispatch(setLoading(false));
     await waitForPasskeyNativePrompt();
 
     const credential = await getNativePasskeyAssertion(request);
-    console.log('[Passkey][6] Native assertion credential:', JSON.stringify(credential, null, 2));
+    // console.log('[Passkey][6] Native assertion credential:', JSON.stringify(credential, null, 2));
 
     if (!credential) {
-      console.warn('[Passkey][ERROR] No credential returned from native passkey prompt (user cancelled or prompt failed)');
+      // console.warn('[Passkey][ERROR] No credential returned from native passkey prompt (user cancelled or prompt failed)');
       showError('Authentication was cancelled');
       return false;
     }
 
-    console.log('[Passkey][7] Sending Discoverable Verify Request to API (security/passkey/discoverable/verify)...');
+    // console.log('[Passkey][7] Sending Discoverable Verify Request to API (security/passkey/discoverable/verify)...');
     const challengeToSend = challengeFromApi ?? rawChallenge ?? request.challenge;
     const verifyRes: any = await appOperation.guest.passkeyDiscoverableVerify(
       credential,
       challengeToSend
     );
-    console.log('[Passkey][8] API Discoverable Verify Response:', JSON.stringify(verifyRes, null, 2));
+    // console.log('[Passkey][8] API Discoverable Verify Response:', JSON.stringify(verifyRes, null, 2));
 
     if (!verifyRes?.success || !verifyRes?.data?.token) {
-      console.error('[Passkey][ERROR] Passkey verify returned success=false or missing token:', verifyRes);
+      // console.error('[Passkey][ERROR] Passkey verify returned success=false or missing token:', verifyRes);
       showError(verifyRes?.message || 'Passkey verification failed');
       return false;
     }
@@ -1200,14 +1197,14 @@ export const passkeyDiscoverableLogin = () => async (dispatch: AppDispatch) => {
     dispatch(getUserProfile());
     return true;
   } catch (e: any) {
-    console.error('==================== [Passkey CATCH ERROR] ====================', {
-      message: e?.message,
-      name: e?.name,
-      code: e?.code,
-      response: e?.response?.data || e?.response,
-      error: e?.error,
-      fullError: e,
-    });
+    // console.error('==================== [Passkey CATCH ERROR] ====================', {
+      // message: e?.message,
+      // name: e?.name,
+      // code: e?.code,
+      // response: e?.response?.data || e?.response,
+      // error: e?.error,
+      // fullError: e,
+    // });
     logger(e);
     const msg = String(e?.message ?? e?.error ?? '');
     if (e?.name === 'NotAllowedError' || /cancelled|cancel/i.test(msg)) {

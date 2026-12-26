@@ -523,7 +523,7 @@ const DepositCoin = () => {
     const [refreshing, setRefreshing] = useState(false);
 
     const onRefresh = useCallback(async () => {
-        console.log("Pull to refresh triggered! Fetching latest Deposit data...");
+        // console.log("Pull to refresh triggered! Fetching latest Deposit data...");
         setRefreshing(true);
         if (depositFlowPhase === 'selectCoin') {
             await dispatch(getDepositActiveCoins(null));
@@ -534,7 +534,7 @@ const DepositCoin = () => {
             ]);
         }
         setRefreshing(false);
-        console.log("Refresh Complete.");
+        // console.log("Refresh Complete.");
     }, [dispatch, depositFlowPhase]);
 
     useFocusEffect(
@@ -785,7 +785,7 @@ const DepositCoin = () => {
         try {
             await dispatch(getNotificationList());
         } catch (e) {
-            console.error("Notification error:", e);
+            // console.error("Notification error:", e);
         }
     };
 
@@ -971,7 +971,7 @@ const DepositCoin = () => {
                 }
             }
         } catch (e) {
-            console.error("Verify deposit error:", e);
+            // console.error("Verify deposit error:", e);
             if (status === "checkPayment") {
                 setCheckDepositStatus(false);
             }

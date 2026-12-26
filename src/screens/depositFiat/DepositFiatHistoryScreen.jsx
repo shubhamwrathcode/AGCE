@@ -243,7 +243,7 @@ const DepositFiatHistoryScreen = () => {
         Toast.showWithGravity(`File prepared: ${fileName}`, Toast.LONG, Toast.BOTTOM);
       }
     } catch (err) {
-      console.error("[ExportExcel] Error saving file:", err);
+      // console.error("[ExportExcel] Error saving file:", err);
       Toast.showWithGravity("Could not download deposit history.", Toast.SHORT, Toast.BOTTOM);
     } finally {
       setExporting(false);

@@ -55,7 +55,10 @@ export async function displayRemoteMessage(
       await clearNotificationBadge().catch(() => undefined);
       return;
     }
-    await applyNotificationBadge(message).catch(() => undefined);
+    // On iOS the NotificationService extension already counted this push.
+    if (Platform.OS !== 'ios') {
+      await applyNotificationBadge(message).catch(() => undefined);
+    }
     return;
   }
 

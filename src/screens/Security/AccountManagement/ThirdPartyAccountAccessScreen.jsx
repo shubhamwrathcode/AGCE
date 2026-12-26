@@ -59,7 +59,7 @@ const ThirdPartyAccountAccessScreen = () => {
         setRows([]);
       }
     } catch (error) {
-      console.log('Error fetching third party access logs:', error);
+      // console.log('Error fetching third party access logs:', error);
       setRows([]);
     } finally {
       setLoading(false);

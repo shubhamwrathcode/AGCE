@@ -162,7 +162,7 @@ const SoftStaking = () => {
         setPackages(res.data);
       }
     } catch (e) {
-      console.log('SoftStaking Packages error', e);
+      // console.log('SoftStaking Packages error', e);
     } finally {
       setPackagesLoading(false);
     }
@@ -175,7 +175,7 @@ const SoftStaking = () => {
         setIsSoftStakingEnabled(res.data?.softStakingStaus === true);
       }
     } catch (e) {
-      console.log('SoftStaking Status error', e);
+      // console.log('SoftStaking Status error', e);
     }
   };
 

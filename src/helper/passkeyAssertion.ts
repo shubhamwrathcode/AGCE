@@ -26,21 +26,21 @@ export const IOS_NO_PASSKEY_MESSAGE =
  * Android: unchanged Passkey.create (Credential Manager).
  */
 export const getNativePasskeyRegistration = async (request: any) => {
-  console.log('[Passkey][Native] create start', Platform.OS, Platform.OS === 'ios' ? 'createPlatformKey' : 'Passkey.create');
+  // console.log('[Passkey][Native] create start', Platform.OS, Platform.OS === 'ios' ? 'createPlatformKey' : 'Passkey.create');
   try {
     const result =
       Platform.OS !== 'ios'
         ? await Passkey.create(request)
         : await Passkey.createPlatformKey(request);
-    console.log('[Passkey][Native] create success keys:', result ? Object.keys(result) : null);
+    // console.log('[Passkey][Native] create success keys:', result ? Object.keys(result) : null);
     return result;
   } catch (e: any) {
-    console.log('[Passkey][Native] create FAILED', {
-      name: e?.name,
-      message: e?.message,
-      error: e?.error,
-      code: e?.code,
-    });
+    // console.log('[Passkey][Native] create FAILED', {
+      // name: e?.name,
+      // message: e?.message,
+      // error: e?.error,
+      // code: e?.code,
+    // });
     throw e;
   }
 };
@@ -139,16 +139,16 @@ export const extractOriginFromCredential = (credential: any): string => {
 export const logPasskeyAssertionDebug = (label: string, credential: any, serverChallenge?: string) => {
   const signedChallenge = extractSignedChallengeFromCredential(credential);
   const origin = extractOriginFromCredential(credential);
-  console.warn(`[Passkey][${label}] assertion debug`, {
-    credentialId: credential?.id,
-    hasSignature: !!credential?.response?.signature,
-    hasAuthenticatorData: !!credential?.response?.authenticatorData,
-    hasClientDataJSON: !!credential?.response?.clientDataJSON,
-    origin: origin || '(unknown)',
-    signedChallengePreview: signedChallenge ? `${signedChallenge.slice(0, 6)}…${signedChallenge.slice(-6)}` : null,
-    serverChallengePreview: serverChallenge ? `${serverChallenge.slice(0, 6)}…${serverChallenge.slice(-6)}` : null,
-    challengeMatchesServer: !!(signedChallenge && serverChallenge && signedChallenge === serverChallenge),
-  });
+  // console.warn(`[Passkey][${label}] assertion debug`, {
+    // credentialId: credential?.id,
+    // hasSignature: !!credential?.response?.signature,
+    // hasAuthenticatorData: !!credential?.response?.authenticatorData,
+    // hasClientDataJSON: !!credential?.response?.clientDataJSON,
+    // origin: origin || '(unknown)',
+    // signedChallengePreview: signedChallenge ? `${signedChallenge.slice(0, 6)}…${signedChallenge.slice(-6)}` : null,
+    // serverChallengePreview: serverChallenge ? `${serverChallenge.slice(0, 6)}…${serverChallenge.slice(-6)}` : null,
+    // challengeMatchesServer: !!(signedChallenge && serverChallenge && signedChallenge === serverChallenge),
+  // });
 };
 
 const prepareAllowCredentials = (allowCredentials: any[]) => {

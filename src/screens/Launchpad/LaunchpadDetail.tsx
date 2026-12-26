@@ -48,7 +48,7 @@ const getIconForCoin = (symbol: string, path: any) => {
         const rel = str.replace(/^\/+/, '');
         if (rel) {
           const fullUrl = `${base}/${rel}`;
-          console.log('[LaunchpadDetail resolved image url from object]:', fullUrl);
+          // console.log('[LaunchpadDetail resolved image url from object]:', fullUrl);
           return { uri: fullUrl };
         }
       }
@@ -56,7 +56,7 @@ const getIconForCoin = (symbol: string, path: any) => {
       const t = String(path).trim();
       if (t && t !== 'undefined' && t !== 'null' && t !== '[object Object]') {
         if (/^https?:\/\//i.test(t) || t.startsWith('data:')) {
-          console.log('[LaunchpadDetail direct URL]:', t);
+          // console.log('[LaunchpadDetail direct URL]:', t);
           return { uri: t };
         }
         if (t.startsWith('//')) {
@@ -65,7 +65,7 @@ const getIconForCoin = (symbol: string, path: any) => {
         const rel = t.replace(/^\/+/, '');
         if (rel) {
           const fullUrl = `${base}/${rel}`;
-          console.log('[LaunchpadDetail resolved full image URL]:', fullUrl);
+          // console.log('[LaunchpadDetail resolved full image URL]:', fullUrl);
           return { uri: fullUrl };
         }
       }
@@ -124,14 +124,14 @@ const LaunchpadDetail = ({ route }: any) => {
     setLoading(true);
     try {
       const res: any = await appOperation.customer.Launchpad_Project_Detail(projectId);
-      console.log('[LaunchpadDetail API Response]', JSON.stringify(res?.data, null, 2));
+      // console.log('[LaunchpadDetail API Response]', JSON.stringify(res?.data, null, 2));
       if (res?.success && res?.data) {
         setDetail(res.data);
       } else {
         setDetail(null);
       }
     } catch (e) {
-      console.log('Launchpad detail error', e);
+      // console.log('Launchpad detail error', e);
       setDetail(null);
     } finally {
       setLoading(false);
@@ -331,13 +331,13 @@ const LaunchpadDetail = ({ route }: any) => {
   const minBuy = (detail?.minBuy ?? 0).toLocaleString();
   const maxBuy = (detail?.maxBuy ?? 0).toLocaleString();
   const totalRaised = (detail?.totalRaised ?? 0).toLocaleString();
-  console.log('[LaunchpadDetail Render Data]', {
-    tokenSymbol,
-    logoPath,
-    detailLogo: detail?.logo,
-    baseCurrency: detail?.baseCurrency,
-    resolvedIconSource: getIconForCoin(tokenSymbol, logoPath),
-  });
+  // console.log('[LaunchpadDetail Render Data]', {
+    // tokenSymbol,
+    // logoPath,
+    // detailLogo: detail?.logo,
+    // baseCurrency: detail?.baseCurrency,
+    // resolvedIconSource: getIconForCoin(tokenSymbol, logoPath),
+  // });
 
   return (
     <AppSafeAreaView style={{ backgroundColor: isDark ? colors.newThemeColor : colors.white }}>

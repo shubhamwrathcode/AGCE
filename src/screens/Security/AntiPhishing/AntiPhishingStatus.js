@@ -71,7 +71,7 @@ const AntiPhishingStatus = ({ route }) => {
           setHasPasskey(list.length > 0);
         }
       } catch (err) {
-        console.warn('[AntiPhishingStatus] Error fetching passkeys:', err);
+        // console.warn('[AntiPhishingStatus] Error fetching passkeys:', err);
       }
     };
     void fetchPasskeys();
@@ -88,21 +88,21 @@ const AntiPhishingStatus = ({ route }) => {
   const fetchStatus = useCallback(async (silent = false) => {
     try {
       if (!silent) setLoading(true);
-      console.log('[AntiPhishingStatus] fetchStatus start');
+      // console.log('[AntiPhishingStatus] fetchStatus start');
       const data = await dispatch(getAntiPhishingStatus());
-      console.log('[AntiPhishingStatus] status data:', data);
+      // console.log('[AntiPhishingStatus] status data:', data);
       if (data) {
         const enabled = !!(data.hasAntiPhishingCode ?? data.has_anti_phishing_code);
         let code = pickAntiPhishingCode(data);
-        console.log('[AntiPhishingStatus] enabled:', enabled, 'code from status:', code);
+        // console.log('[AntiPhishingStatus] enabled:', enabled, 'code from status:', code);
 
         if (enabled) {
           // Backend: GET security/anti-phishing/code — source of truth for display
           const fromCodeApi = await dispatch(getAntiPhishingCode());
-          console.log('[AntiPhishingStatus] code from /anti-phishing/code:', fromCodeApi);
+          // console.log('[AntiPhishingStatus] code from /anti-phishing/code:', fromCodeApi);
           if (fromCodeApi) code = fromCodeApi;
           if (!code) code = await getAntiPhishingCodeLocal(userId);
-          console.log('[AntiPhishingStatus] final code to show:', code);
+          // console.log('[AntiPhishingStatus] final code to show:', code);
           if (code) await saveAntiPhishingCodeLocal(userId, code);
         } else {
           await clearAntiPhishingCodeLocal(userId);
@@ -115,20 +115,20 @@ const AntiPhishingStatus = ({ route }) => {
       } else {
         // Fallback: try code API directly, then local
         const fromCodeApi = await dispatch(getAntiPhishingCode());
-        console.log('[AntiPhishingStatus] status null, code API:', fromCodeApi);
+        // console.log('[AntiPhishingStatus] status null, code API:', fromCodeApi);
         if (fromCodeApi) {
           setHasCode(true);
           setCurrentCode(fromCodeApi);
           await saveAntiPhishingCodeLocal(userId, fromCodeApi);
         } else {
           const local = await getAntiPhishingCodeLocal(userId);
-          console.log('[AntiPhishingStatus] local fallback:', local);
+          // console.log('[AntiPhishingStatus] local fallback:', local);
           setHasCode(!!local);
           setCurrentCode(local || '');
         }
       }
     } catch (error) {
-      console.log('[AntiPhishingStatus] fetchStatus error:', error);
+      // console.log('[AntiPhishingStatus] fetchStatus error:', error);
       showError(error?.message || 'Failed to load anti-phishing status');
     } finally {
       if (!silent) setLoading(false);

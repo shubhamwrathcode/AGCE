@@ -685,7 +685,7 @@ const WithdrawForm = () => {
     try {
       dispatch(getUserMainWallet("main"));
     } catch (e) {
-      console.warn("Initial wallet fetch failed:", e);
+      // console.warn("Initial wallet fetch failed:", e);
     }
     // dispatch(getUserMainWallet("spot")); // Removed as it overwrites "main" balance in Redux and causes flickering
     dispatch(getNotificationList());
@@ -812,10 +812,10 @@ const WithdrawForm = () => {
       try {
         await dispatch(getUserMainWallet("main"));
       } catch (e) {
-        console.warn("Withdraw Wallet Fetch Error:", e);
+        // console.warn("Withdraw Wallet Fetch Error:", e);
       }
     } catch (e) {
-      console.warn("Withdrawal Refresh Error:", e);
+      // console.warn("Withdrawal Refresh Error:", e);
     } finally {
       setRefreshing(false);
     }
@@ -1039,7 +1039,7 @@ const WithdrawForm = () => {
         setSatoshiDepositError("Could not load deposit address.");
       }
     } catch (e) {
-      console.warn("Resume satoshi fetch failed", e);
+      // console.warn("Resume satoshi fetch failed", e);
       setSatoshiDepositError(e?.message || "Could not load deposit address.");
     } finally {
       setSatoshiDepositLoading(false);
@@ -1799,9 +1799,9 @@ const WithdrawForm = () => {
     if (!saveAddrWhitelistData?.id || saveAddrSatoshiPolling) return;
     setSaveAddrSatoshiPolling(true);
     try {
-      console.warn("[API] Confirming Satoshi with ID:", saveAddrWhitelistData.id);
+      // console.warn("[API] Confirming Satoshi with ID:", saveAddrWhitelistData.id);
       const res = await appOperation.customer.confirm_satoshi_address_book(saveAddrWhitelistData.id);
-      console.warn("[API] Satoshi Confirmation Response:", JSON.stringify(res, null, 2));
+      // console.warn("[API] Satoshi Confirmation Response:", JSON.stringify(res, null, 2));
       if (res?.success) {
         if (res.data?.status === "APPROVED") {
           showSuccess(res.message || "Address ownership verified successfully!");
@@ -4398,9 +4398,9 @@ const WithdrawForm = () => {
                             verification_code: String(saveAddrOtp).trim(),
                             tokenAssetId: resolvedAssetId
                           };
-                          console.warn("[API] Initiate Whitelist Payload:", JSON.stringify(payload, null, 2));
+                          // console.warn("[API] Initiate Whitelist Payload:", JSON.stringify(payload, null, 2));
                           const res = await appOperation.customer.initiate_address_book_whitelist(payload);
-                          console.warn("[API] Whitelist Response:", JSON.stringify(res, null, 2));
+                          // console.warn("[API] Whitelist Response:", JSON.stringify(res, null, 2));
                           if (res?.success) {
                             const d = res.data?.data || res.data || {};
                             if (d.status?.toUpperCase() === "APPROVED") {
@@ -4450,14 +4450,14 @@ const WithdrawForm = () => {
 
                                 (async () => {
                                   try {
-                                    console.warn("[DEBUG] Fetching address for:", finalId);
+                                    // console.warn("[DEBUG] Fetching address for:", finalId);
                                     const addrRes = await appOperation.customer.get_and_generate_address({
                                       assetId: finalId,
                                       tokenAssetId: finalId,
                                       short_name: saveAddrCoin,
                                       generate: true
                                     });
-                                    console.warn("[API] Satoshi Address Response:", JSON.stringify(addrRes, null, 2));
+                                    // console.warn("[API] Satoshi Address Response:", JSON.stringify(addrRes, null, 2));
                                     if (addrRes?.success) {
                                       const dr = addrRes.data?.data || addrRes.data || {};
                                       const raw = dr.deposit_address || dr.address || dr.wallet_address || dr.walletAddress || dr.depositAddress || "";
@@ -4472,7 +4472,7 @@ const WithdrawForm = () => {
                                       }
                                     }
                                   } catch (e) {
-                                    console.warn("Satoshi fetch failed", e);
+                                    // console.warn("Satoshi fetch failed", e);
                                   } finally {
                                     setSatoshiDepositLoading(false);
                                   }

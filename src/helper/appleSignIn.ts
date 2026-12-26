@@ -140,7 +140,7 @@ export async function performAppleSignIn(): Promise<AppleSignInPayload> {
   }
 
   const native = getAppleNativeModule();
-  console.log('[Apple Sign-In] native module present:', !!native, 'isSupported:', appleAuth.isSupported);
+  // console.log('[Apple Sign-In] native module present:', !!native, 'isSupported:', appleAuth.isSupported);
 
   if (!native && !appleAuth.isSupported) {
     throw new Error(
@@ -172,7 +172,7 @@ export async function performAppleSignIn(): Promise<AppleSignInPayload> {
     } catch (error) {
       if (isAppleSignInSuperseded(error)) throw error;
       if (!isRetryableAppleError(error) || attempt >= APPLE_RETRY_DELAYS_MS.length) throw error;
-      console.warn('[Apple Sign-In] attempt', attempt + 1, 'failed with', appleErrorCode(error), 'appState:', AppState.currentState);
+      // console.warn('[Apple Sign-In] attempt', attempt + 1, 'failed with', appleErrorCode(error), 'appState:', AppState.currentState);
       // Only a real background (Settings / Apple ID setup) should block. `inactive` after the
       // sheet closes is still the app on screen, and waiting here locked every later tap.
       if (AppState.currentState === 'background') {
@@ -184,8 +184,8 @@ export async function performAppleSignIn(): Promise<AppleSignInPayload> {
     }
   }
 
-  console.log('==================== [Apple Sign-In RAW] ====================');
-  console.log(safeJson(response));
+  // console.log('==================== [Apple Sign-In RAW] ====================');
+  // console.log(safeJson(response));
 
   if (!response?.identityToken) {
     throw new Error('Apple Sign-In failed: no identity token');
@@ -209,9 +209,9 @@ export async function performAppleSignIn(): Promise<AppleSignInPayload> {
     realUserStatus: response.realUserStatus,
   };
 
-  console.log('==================== [Apple Sign-In PAYLOAD FOR API] ====================');
-  console.log(safeJson(payload));
-  console.log('[Apple Sign-In] identityToken length:', payload.Token.length);
+  // console.log('==================== [Apple Sign-In PAYLOAD FOR API] ====================');
+  // console.log(safeJson(payload));
+  // console.log('[Apple Sign-In] identityToken length:', payload.Token.length);
 
   return payload;
 }
@@ -229,14 +229,14 @@ export function buildAppleThirdPartyBody(
     client_id: APPLE_IOS_CLIENT_ID,
     platform: 'ios',
   };
-  console.log("ppppp---->",body)
-  console.log('[Apple Sign-In] API body (what backend receives):', {
-    type: body.type,
-    client_id: body.client_id,
-    platform: body.platform,
-    codeLength: body.code.length,
-    tokenLength: body.Token.length,
-    referral_code: body.referral_code,
-  });
+  // console.log("ppppp---->",body)
+  // console.log('[Apple Sign-In] API body (what backend receives):', {
+    // type: body.type,
+    // client_id: body.client_id,
+    // platform: body.platform,
+    // codeLength: body.code.length,
+    // tokenLength: body.Token.length,
+    // referral_code: body.referral_code,
+  // });
   return body;
 }

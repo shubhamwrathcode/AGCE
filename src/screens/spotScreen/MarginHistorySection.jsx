@@ -490,7 +490,7 @@ const MarginHistorySection = ({ currencyData = {}, themeColors: themeColorsProp,
         commitList(res?.success ? normalizeApiList(res) : []);
       }
     } catch (e) {
-      console.warn("[MarginHistory] Fetch details error:", e);
+      // console.warn("[MarginHistory] Fetch details error:", e);
       if (requestGen === fetchGenRef.current) {
         commitList([]);
       }

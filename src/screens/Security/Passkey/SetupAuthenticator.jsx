@@ -171,7 +171,7 @@ const SetupAuthenticator = ({ route }) => {
                   }
                 }
               } catch (error) {
-                console.warn('[SetupAuthenticator] Failed to confirm 2FA:', error);
+                // console.warn('[SetupAuthenticator] Failed to confirm 2FA:', error);
               } finally {
                 setSubmitting(false);
               }

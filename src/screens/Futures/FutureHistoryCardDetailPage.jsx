@@ -110,7 +110,7 @@ const FutureHistoryCardDetailPage = () => {
         ToastAndroid.show(result?.message || 'Failed to cancel', ToastAndroid.SHORT);
       }
     } catch (e) {
-      console.warn("Cancel error", e);
+      // console.warn("Cancel error", e);
       ToastAndroid.show('Something went wrong', ToastAndroid.SHORT);
     } finally {
       setCancelLoading(false);

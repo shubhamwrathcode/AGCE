@@ -91,7 +91,7 @@ const DepositInr = () => {
       })
 
       .catch(error => {
-        console.log(error);
+        // console.log(error);
       });
   };
   const onPressGallery = () => {
@@ -113,7 +113,7 @@ const DepositInr = () => {
         setPhoto(tempphoto);
       })
       .catch(error => {
-        console.log(error);
+        // console.log(error);
       });
   };
   const {submit, isSubmitting} = useTransactionSubmit('inr-deposit');

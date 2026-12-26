@@ -171,7 +171,7 @@ const AddEmailScreen = () => {
           setHasPasskey(list.length > 0);
         }
       } catch (err) {
-        console.warn('[AddEmailScreen] Error fetching passkeys:', err);
+        // console.warn('[AddEmailScreen] Error fetching passkeys:', err);
       }
     };
     void fetchPasskeys();
@@ -212,7 +212,7 @@ const AddEmailScreen = () => {
           return;
         }
       } catch (err) {
-        console.warn('[AddEmailScreen] Silent passkey verification failed:', err);
+        // console.warn('[AddEmailScreen] Silent passkey verification failed:', err);
       }
     }
 

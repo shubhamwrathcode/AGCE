@@ -215,12 +215,12 @@ const FuturesWalletTab = ({ theme, themeColors }) => {
 
       if (accRes?.success) {
         const accData = Array.isArray(accRes.data) ? accRes.data : (accRes.data?.accounts ?? []);
-        console.log("Futures Assets Data:", JSON.stringify(accData, null, 2));
+        // console.log("Futures Assets Data:", JSON.stringify(accData, null, 2));
         setAccounts(accData);
       }
       if (posRes?.success) {
         const posData = Array.isArray(posRes.data) ? posRes.data : (posRes.data?.positions ?? []);
-        console.log("Futures Positions Data:", JSON.stringify(posData, null, 2));
+        // console.log("Futures Positions Data:", JSON.stringify(posData, null, 2));
         setPositions(posData);
       }
     } catch (e) {

@@ -338,10 +338,10 @@ const WithdrawFiatHistoryScreen = () => {
 
   // Handle Export Excel / CSV
   const handleExportExcel = async () => {
-    console.log("[ExportExcel] Button pressed. Filtered records count:", filteredHistory?.length);
+    // console.log("[ExportExcel] Button pressed. Filtered records count:", filteredHistory?.length);
 
     if (!filteredHistory || filteredHistory.length === 0) {
-      console.warn("[ExportExcel] No records to export.");
+      // console.warn("[ExportExcel] No records to export.");
       Toast.showWithGravity("No withdrawals history to export.", Toast.SHORT, Toast.BOTTOM);
       return;
     }
@@ -384,19 +384,19 @@ const WithdrawFiatHistoryScreen = () => {
       ].join("\n");
 
       const fileName = `AGCE_Fiat_Withdrawals_History_${new Date().toISOString().slice(0, 10)}.csv`;
-      console.log("[ExportExcel] Generated file content. Target fileName:", fileName);
-      console.log("[ExportExcel] NativeModules.FileDownloadModule:", NativeModules.FileDownloadModule);
+      // console.log("[ExportExcel] Generated file content. Target fileName:", fileName);
+      // console.log("[ExportExcel] NativeModules.FileDownloadModule:", NativeModules.FileDownloadModule);
 
       if (NativeModules.FileDownloadModule?.saveToDownloads) {
         const savedPath = await NativeModules.FileDownloadModule.saveToDownloads(fileName, csvContent, "text/csv");
-        console.log("[ExportExcel] File successfully saved to Downloads at:", savedPath);
+        // console.log("[ExportExcel] File successfully saved to Downloads at:", savedPath);
         Toast.showWithGravity(`Downloaded ${fileName} to Downloads folder`, Toast.LONG, Toast.BOTTOM);
       } else {
-        console.warn("[ExportExcel] FileDownloadModule not found on native side. Please ensure app is reinstalled.");
+        // console.warn("[ExportExcel] FileDownloadModule not found on native side. Please ensure app is reinstalled.");
         Toast.showWithGravity(`File prepared: ${fileName}`, Toast.LONG, Toast.BOTTOM);
       }
     } catch (err) {
-      console.error("[ExportExcel] Error saving file:", err);
+      // console.error("[ExportExcel] Error saving file:", err);
       Toast.showWithGravity("Could not download withdrawals history.", Toast.SHORT, Toast.BOTTOM);
     } finally {
       setExporting(false);
